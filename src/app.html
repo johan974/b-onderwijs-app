@@ -168,9 +168,30 @@
 <dialog #help aria-labelledby="install-title" (click)="($event.target===help) && help.close()">
   <section>
     <div class="rowhead"><h2 id="install-title">App installeren</h2><button class="plain" aria-label="Sluiten" (click)="help.close()"><svg><use href="#kruis"/></svg></button></div>
-    <h3>iPhone en iPad</h3><p>Open deze pagina in Safari. Tik op Deel en kies ‘Zet op beginscherm’. Bevestig met ‘Voeg toe’.</p>
-    <h3>Android en Windows</h3><p>Open het menu van Chrome of Edge. Kies ‘App installeren’ of ‘Toevoegen aan startscherm’.</p>
-    <p>Open de app na installatie een keer met internet. Zodra je ‘Offline beschikbaar’ ziet, kun je ook zonder verbinding lezen.</p>
+    @switch (pwa.platform) {
+      @case ('apple') {
+        <h3>iPhone en iPad</h3>
+        <p>Tik op <strong>Deel → Zet op beginscherm</strong>. Zet ‘Open als webapp’ aan als je die optie ziet en tik op ‘Voeg toe’.</p>
+        <p>Ontbreekt deze optie in DuckDuckGo of een andere browser? Kopieer de link en open hem in Safari.</p>
+      }
+      @case ('android') {
+        <h3>Android</h3>
+        <p>Open het browsermenu (⋮) en kies <strong>App installeren</strong> of <strong>Toevoegen aan startscherm</strong>. In Samsung Internet kies je ‘Pagina toevoegen aan’ en dan ‘Startscherm’.</p>
+        <p>In DuckDuckGo, Firefox, Edge, Brave of Opera kan dit een snelkoppeling zijn. Ontbreekt de installatieoptie? Kopieer de link en open hem in Chrome.</p>
+      }
+      @default {
+        <h3>Computer</h3>
+        <p>Kies in Chrome, Edge of Brave het installatiesymbool in de adresbalk of ‘Installeren’ in het menu. In Safari op Mac kies je <strong>Archief → Voeg toe aan Dock</strong>.</p>
+        <p>Geen installatieoptie in Firefox, DuckDuckGo of een andere browser? Kopieer de link en open hem in Chrome of Edge.</p>
+      }
+    }
+    <label for="app-link">Link naar deze pagina</label>
+    <div class="copy-link">
+      <input #appLink id="app-link" readonly [value]="pwa.link()" (click)="appLink.select()">
+      <button (click)="pwa.copy(appLink)">Kopieer link</button>
+    </div>
+    <p role="status">{{pwa.copyStatus()}}</p>
+    <p>Open de app na installatie een keer met internet. Wacht tot je ‘Offline beschikbaar’ ziet.</p>
     @if (pwa.prompt()) { <button class="primary" (click)="help.close();pwa.install(help)">Nu installeren</button> }
   </section>
 </dialog>
