@@ -1,0 +1,52 @@
+name: Berea gemeente bouwen
+
+on:
+  push:
+    branches-ignore: [master]
+  pull_request:
+    branches: [master]
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name == 'push' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OUTPUT_DIR: ${{ github.event_name == 'push' && 'dist2' || 'dist' }}
+    steps:
+      - name: Broncode ophalen
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Node.js installeren
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24.x'
+          cache: npm
+
+      - name: Afhankelijkheden installeren
+        run: npm ci
+
+      - name: Tests uitvoeren
+        run: npm test
+
+      - name: Voorbeeldversie bouwen
+        if: github.event_name == 'push'
+        run: npm run build:preview
+
+      - name: Productieversie na samenvoegen bouwen
+        if: github.event_name == 'pull_request'
+        run: npm run build
+
+      - name: Publicatiebestanden bewaren
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.OUTPUT_DIR }}
+          path: ${{ env.OUTPUT_DIR }}/
+          if-no-files-found: error
+          retention-days: 7
