@@ -123,9 +123,19 @@
           <input type="search" aria-label="Zoek op titel" placeholder="Zoek op titel" [value]="search()" (input)="search.set($any($event.target).value)">
         </label>
         @for (item of results(); track item.path) {
+          @let isRead = personal.read().has(item.path);
           <a class="row" [href]="'#'+link(item)">
-            <svg><use href="#boek"/></svg><span>{{item.title}}<small>{{item.minutes}} min lezen
-              @if (personal.read().has(item.path)) { <b class="read-label">✓ Gelezen</b> }
+            <svg class="study-book" viewBox="0 0 24 24" aria-hidden="true">
+              <use href="#boek"/>
+              @if (isRead && !series()) {
+                <g transform="translate(18 18)">
+                  <circle r="8" fill="var(--paper)" stroke="none"/>
+                  <use href="#gelezen" x="-7" y="-7" width="14" height="14" stroke="var(--read-green)" stroke-width="4"/>
+                </g>
+              }
+            </svg>
+            <span>{{item.title}}<small>{{item.minutes}} min lezen
+              @if (isRead) { <b class="read-label">{{series() ? '✓ Gelezen' : 'Gelezen'}}</b> }
             </small></span>
             <svg><use href="#pijl"/></svg>
           </a>
