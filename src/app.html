@@ -19,7 +19,7 @@
     <button class="plain menu" (click)="drawer.showModal()" aria-label="Menu openen" aria-haspopup="dialog"><svg><use href="#menu"/></svg></button>
     <a class="brand" href="#introductie" aria-label="Berea gemeente onderwijs">
       <svg><use href="#logo"/></svg>
-      <span>Berea gemeente<small>Onderwijs</small></span>
+      <span>Berea gemeente<small>{{preview ? 'Testversie' : 'Onderwijs'}}</small></span>
     </a>
     <div class="actions">
       @if (study()) {
