@@ -2,8 +2,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, mkdtemp, writeFile, cp, rm } from 'node:fs/promises';
-import { inspect, publish } from '../tools/catalogus.mjs';
+import { readFile, mkdtemp, writeFile, cp, rm, mkdir } from 'node:fs/promises';
+import { inspect, publish, checkPublic } from '../tools/catalogus.mjs';
 import { linesFor } from '../src/verzen.ts';
 
 test('Verwijzingen lezen losse verzen, reeksen en hoofdstukken in volgorde', () => {
@@ -77,4 +77,12 @@ test('De centrale vertaalkeuze wijzigt de bron en weigert een onvolledige uitgav
   const catalog = JSON.parse(await readFile(join(folder,'catalogus.json'),'utf8'));
   assert.equal(catalog.bible,'inhoud/ebv.json');
   assert.equal(catalog.translation,index.vertaling);
+});
+
+test('Onbekende en geneste publieke scripts blokkeren de uitgave',async t => {
+  const folder = await mkdtemp(join(tmpdir(),'onderwijs-public-'));
+  t.after(() => rm(folder,{recursive:true,force:true}));
+  await mkdir(join(folder,'inhoud'));
+  await writeFile(join(folder,'inhoud','proef.html'),'<script>alert(1)</script>');
+  await assert.rejects(checkPublic(folder,new Set()),/proef\.html/);
 });

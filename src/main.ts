@@ -1,19 +1,10 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { Component, computed, inject, signal, HostListener, effect, afterNextRender, Injector } from '@angular/core';
+import { provideAppInitializer, Component, computed, inject, signal, HostListener, effect, afterNextRender, Injector } from '@angular/core';
 import { linesFor } from './verzen';
 import { Content, Study } from './inhoud';
 import { startRoute, studyRoute } from './leesplek';
 import { Installation } from './installatie';
-
-function remember(key: string, value?: string) {
-  try {
-    const name = 'onderwijs:' + location.pathname + ':' + key;
-    if (value !== undefined) localStorage.setItem(name, value);
-    return localStorage.getItem(name) ?? '';
-  } catch {
-    return '';
-  }
-}
+import { ReadingData } from './leesgegevens';
 
 @Component({
   selector:'onderwijs-app',
@@ -22,6 +13,7 @@ function remember(key: string, value?: string) {
   host: { '[class.nacht]':'dark()' }
 })
 class App {
+  readonly personal = inject(ReadingData);
   readonly content = inject(Content);
   readonly pwa = inject(Installation);
   private injector = inject(Injector);
@@ -29,8 +21,8 @@ class App {
   readonly menu = ['Introductie','Onderwerpen','Series','Over','Stijlen','Externe hulpmiddelen'];
   readonly route = signal(location.hash.slice(1));
   readonly catalog = this.content.catalog;
-  readonly dark = signal(remember('thema') === 'nacht');
-  readonly size = signal(Math.min(30,Math.max(16,Number(remember('grootte')) || 19)));
+  readonly dark = signal(this.personal.get('thema') === 'nacht');
+  readonly size = signal(Math.min(30,Math.max(16,Number(this.personal.get('grootte')) || 19)));
   readonly section = computed(() => this.route().split('/')[0]);
   readonly series = computed(() => this.catalog()?.series.find(s => this.route().split('/')[1] === s.id && this.section() === 'series'));
   readonly list = computed(() => this.section() === 'onderwerpen' ? this.catalog()?.topics : this.series()?.parts);
@@ -44,7 +36,7 @@ class App {
   readonly visibleVerses = computed(() => this.verses().slice(this.offset(),this.offset()+20));
   readonly search = signal('');
   readonly results = computed(() => this.list()?.filter(s => s.title.toLowerCase().includes(this.search().trim().toLowerCase())));
-  readonly resume = signal(remember('onderwerpen'));
+  readonly resume = signal(this.personal.get('onderwerpen'));
   readonly last = computed(() => this.catalog()?.topics.find(s => s.path === this.resume()));
   readonly online = signal(navigator.onLine);
   private tap?: {time:number; x:number; y:number};
@@ -60,7 +52,7 @@ class App {
       const route = this.route();
       if (!route) {
         // A shared link or explicit menu choice always wins over a saved reading spot.
-        const start = startRoute(catalog,remember('laatste-studie'));
+        const start = startRoute(catalog,this.personal.get('laatste-studie'));
         history.replaceState(history.state,'','#'+start);
         this.route.set(start);
         return;
@@ -69,9 +61,9 @@ class App {
       document.title = (page?.title ?? this.series()?.title ?? this.section()) + ' · Berea gemeente onderwijs' + (this.preview ? ' (test)' : '');
       if (this.study() && this.section() === 'onderwerpen') {
         this.resume.set(page!.path);
-        remember('onderwerpen',page!.path);
+        this.personal.set('onderwerpen',page!.path);
       }
-      if (this.study() && this.series()) remember(this.group(),page!.path);
+      if (this.study() && this.series()) this.personal.set(this.group(),page!.path);
       this.content.open(page);
       if (!page && route) this.position('');
     });
@@ -89,7 +81,7 @@ class App {
   }
 
   continueAt(group:string, pages:Study[] = []) {
-    const saved = pages.find(s => s.path === remember(group));
+    const saved = pages.find(s => s.path === this.personal.get(group));
     return saved ? studyRoute(group,saved) : group;
   }
 
@@ -114,10 +106,11 @@ class App {
   private position(key:string) {
     afterNextRender(() => {
       document.querySelector('main')?.focus({preventScroll:true});
-      const top = key ? Number(remember('positie:'+key)) : 0;
+      if (key && key !== this.study()?.path) return;
+      const top = key ? Number(this.personal.get('positie:'+key)) : 0;
       window.scrollTo(0,top);
       this.scrollKey = key;
-      if (key) remember('laatste-studie',key);
+      if (key) this.personal.set('laatste-studie',key);
     }, {injector:this.injector});
   }
 
@@ -131,7 +124,9 @@ class App {
   @HostListener('window:pagehide')
   save() {
     clearTimeout(this.scrollTimer);
-    if (this.scrollKey && this.content.html()) remember('positie:'+this.scrollKey,String(Math.round(window.scrollY)));
+    if (this.scrollKey && this.content.html()) {
+      this.personal.set('positie:'+this.scrollKey,String(Math.max(0,Math.round(window.scrollY))));
+    }
   }
 
   @HostListener('window:online')
@@ -140,12 +135,12 @@ class App {
 
   changeSize(delta:number) {
     this.size.update(n => Math.max(16,Math.min(30,n+delta)));
-    remember('grootte',String(this.size()));
+    this.personal.set('grootte',String(this.size()));
   }
 
   toggleDark() {
     this.dark.update(n => !n);
-    remember('thema',this.dark() ? 'nacht' : 'dag');
+    this.personal.set('thema',this.dark() ? 'nacht' : 'dag');
   }
 
   read(event: MouseEvent, dialog: HTMLDialogElement) {
@@ -185,6 +180,8 @@ class App {
   reload() { location.reload(); }
 }
 
-bootstrapApplication(App).catch(() => {
+bootstrapApplication(App, {
+  providers:[provideAppInitializer(() => inject(ReadingData).load())]
+}).catch(() => {
   document.body.textContent = 'De app kon niet starten. Open de pagina opnieuw met internetverbinding.';
 });

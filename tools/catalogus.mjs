@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile, writeFile, readdir, stat } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { join, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { linesFor } from '../src/verzen.ts';
 import { parseFragment } from 'parse5';
@@ -60,6 +60,17 @@ function checkNames(list) {
     && new Set(list).size === list.length, 'Controleer namen, volgorde en dubbele bestanden in index.json');
 }
 
+// Angular copies public/ verbatim. Check the source before Angular adds its bundles.
+export async function checkPublic(folder, assets) {
+  const known = new Set(['catalogus.json','app.webmanifest','inhoud/hsv.json','inhoud/ebv.json']);
+  for (const entry of await readdir(folder,{recursive:true,withFileTypes:true})) {
+    const path = relative(folder,join(entry.parentPath,entry.name)).replaceAll('\\','/');
+    if (entry.isDirectory()) continue;
+    check(entry.isFile() && (assets.has(path) || known.has(path) || /^beelden\/[a-z0-9-]+\.(webp|png)$/.test(path)),
+      'Onbekend bestand in public: '+path);
+  }
+}
+
 export async function publish(folder) {
   const read = path => readFile(join(folder, path), 'utf8');
   const json = async path => JSON.parse(await read(path));
@@ -105,6 +116,7 @@ export async function publish(folder) {
     check(lines.length && lines.every(v => v.text), index.vertaling+' onvolledig voor '+ref);
   }
   assets.add(bible);
+  if (folder === 'public') await checkPublic(folder, assets);
   const catalog = {topics, series, pages, bible, translation:index.vertaling, move:index.verhuisadres || ''};
   await writeFile(join(folder,'catalogus.json'), JSON.stringify(catalog,null,2)+'\n');
   console.log(topics.length, 'onderwerpen,', series.length, 'serie(s),', refs.size, 'verwijzingen');
