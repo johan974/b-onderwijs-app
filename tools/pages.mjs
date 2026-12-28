@@ -26,11 +26,11 @@ export async function assemble(live, preview, output) {
 }
 
 if (resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.env.GITHUB_EVENT_NAME === 'push') {
+  if (process.env.OUTPUT_DIR === 'dist2') {
     await assemble('stable/dist/browser','dist2/browser','site');
-  } else if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
+  } else if (process.env.OUTPUT_DIR === 'dist') {
     await assemble('dist/browser','dist/browser','site');
   } else {
-    throw Error('Onbekende Pages-gebeurtenis');
+    throw Error('Onbekende uitvoermap voor Pages');
   }
 }
