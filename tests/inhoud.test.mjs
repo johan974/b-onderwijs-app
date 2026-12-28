@@ -1,0 +1,80 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, mkdtemp, writeFile, cp, rm } from 'node:fs/promises';
+import { inspect, publish } from '../tools/catalogus.mjs';
+import { linesFor } from '../src/verzen.ts';
+
+test('Verwijzingen lezen losse verzen, reeksen en hoofdstukken in volgorde', () => {
+  const verses = {'Psalm 1:3':'c','Psalm 1:1':'a','Psalm 1:2':'b','Psalm 10:1':'d'};
+  assert.deepEqual(linesFor('Psalm 1',verses).map(v=>v.n),[1,2,3]);
+  assert.deepEqual(linesFor('Psalm 1:1-2,2,3',verses),linesFor('Psalm 1',verses));
+  assert.deepEqual(linesFor('Psalm 1:2-1',verses),[]);
+  assert.deepEqual(linesFor('Psalm 1:1-999',verses),[]);
+  assert.equal(linesFor('Psalm 1:4',verses)[0].text,undefined);
+});
+
+test('Onveilige of onvolledige studieteksten blokkeren publicatie', () => {
+  for (const html of ['<script>alert(1)</script>', '<img src="https://example.org/a.png" alt="x">',
+    '<a href="javascript:alert(1)">tekst</a>', '<p onclick="test()">test</p>', '<h1>Tweede titel</h1>',
+    '<img src="inhoud/beelden/../a.webp" alt="x">','<iframe></iframe>']) {
+    assert.throws(() => inspect('<h1>Test</h1>'+html,'test.html'));
+  }
+  assert.throws(() => inspect('<p>Zonder titel</p>','test.html'));
+  const info = inspect('<h1>Gebed</h1><img src="inhoud/beelden/veld.webp" alt="Veld"><a href="#vers/1_Johannes_1:9">Lees</a>','test.html');
+  assert.deepEqual(info.images,['inhoud/beelden/veld.webp']);
+  assert.deepEqual(info.references,['1 Johannes 1:9']);
+});
+
+test('Alleen Externe hulpmiddelen accepteert beveiligde externe links', () => {
+  const page = '<h1>Links</h1><a href="https://voorbeeld.nl/" target="_blank" rel="noopener noreferrer">Lees</a>';
+  const file = 'externe-hulpmiddelen.html';
+  assert.deepEqual(inspect(page,file).references,[]);
+  assert.throws(() => inspect(page,'inhoud/studie.html'));
+  for (const bad of ['javascript:alert(1)','http://voorbeeld.nl','//voorbeeld.nl','https://naam@voorbeeld.nl']) {
+    assert.throws(() => inspect(page.replace('https://voorbeeld.nl/',bad),file));
+  }
+  assert.throws(() => inspect(page.replace('noopener noreferrer','opener'),file));
+  assert.throws(() => inspect(page.replace('_blank','_self'),file));
+});
+
+test('Iedere gepubliceerde studie en Bijbelverwijzing is lokaal leesbaar', async () => {
+  const data = async file => JSON.parse(await readFile('public/'+file,'utf8'));
+  const index = await data('inhoud/index.json');
+  const bible = await data('inhoud/'+index.vertaling.toLowerCase()+'.json');
+  const files = index.onderwerpen.map(slug=>'inhoud/'+slug+'.html');
+  for (const series of index.series) {
+    for (const part of series.delen) files.push('inhoud/'+series.id+'/'+part+'.html');
+  }
+  for (const file of [...files,'introductie.html','over.html','stijlen.html','externe-hulpmiddelen.html']) {
+    const html = await readFile('public/'+file,'utf8');
+    const page = inspect(html,file);
+    for (const ref of page.references) {
+      const verses = linesFor(ref,bible);
+      assert.ok(verses.length && verses.every(v=>v.text),file+': '+ref);
+    }
+    for (const path of page.images) assert.ok((await readFile('public/'+path)).length);
+  }
+  assert.equal(new Set(files).size, files.length);
+});
+
+test('De centrale vertaalkeuze wijzigt de bron en weigert een onvolledige uitgave',async t => {
+  const folder = await mkdtemp(join(tmpdir(),'onderwijs-'));
+  t.after(() => rm(folder,{recursive:true,force:true}));
+  await cp('public',folder,{recursive:true});
+  const indexPath = join(folder,'inhoud/index.json');
+  const index = JSON.parse(await readFile(indexPath,'utf8'));
+  index.vertaling = 'EBV';
+  await writeFile(indexPath,JSON.stringify(index));
+  const destination = join(folder,'inhoud/ebv.json');
+  await writeFile(destination,'{}');
+  await assert.rejects(publish(folder), /onvolledig/);
+  const fixture = JSON.parse(await readFile('public/inhoud/hsv.json','utf8'));
+  for (const key of Object.keys(fixture)) fixture[key]='Testtekst';
+  await writeFile(destination,JSON.stringify(fixture));
+  await publish(folder);
+  const catalog = JSON.parse(await readFile(join(folder,'catalogus.json'),'utf8'));
+  assert.equal(catalog.bible,'inhoud/ebv.json');
+  assert.equal(catalog.translation,index.vertaling);
+});
