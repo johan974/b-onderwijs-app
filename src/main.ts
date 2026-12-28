@@ -2,6 +2,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { Component, computed, inject, signal, HostListener, effect, afterNextRender, Injector } from '@angular/core';
 import { linesFor } from './verzen';
 import { Content, Study } from './inhoud';
+import { startRoute, studyRoute } from './leesplek';
 import { Installation } from './installatie';
 
 function remember(key: string, value?: string) {
@@ -26,7 +27,7 @@ class App {
   private injector = inject(Injector);
   readonly preview = new URL(document.baseURI).pathname.endsWith('/test/');
   readonly menu = ['Introductie','Onderwerpen','Series','Over','Stijlen','Externe hulpmiddelen'];
-  readonly route = signal(location.hash.slice(1) || 'introductie');
+  readonly route = signal(location.hash.slice(1));
   readonly catalog = this.content.catalog;
   readonly dark = signal(remember('thema') === 'nacht');
   readonly size = signal(Math.min(30,Math.max(16,Number(remember('grootte')) || 19)));
@@ -54,8 +55,17 @@ class App {
     history.scrollRestoration = 'manual';
     this.content.load();
     effect(() => {
-      const page = this.page();
+      const catalog = this.catalog();
+      if (!catalog) return;
       const route = this.route();
+      if (!route) {
+        // A shared link or explicit menu choice always wins over a saved reading spot.
+        const start = startRoute(catalog,remember('laatste-studie'));
+        history.replaceState(history.state,'','#'+start);
+        this.route.set(start);
+        return;
+      }
+      const page = this.page();
       document.title = (page?.title ?? this.series()?.title ?? this.section()) + ' · Berea gemeente onderwijs' + (this.preview ? ' (test)' : '');
       if (this.study() && this.section() === 'onderwerpen') {
         this.resume.set(page!.path);
@@ -75,12 +85,12 @@ class App {
   }
 
   link(study: Study) {
-    return this.group() + '/' + study.path.split('/').pop()!.slice(0,-5);
+    return studyRoute(this.group(),study);
   }
 
   continueAt(group:string, pages:Study[] = []) {
     const saved = pages.find(s => s.path === remember(group));
-    return saved ? group+'/'+saved.path.split('/').pop()!.slice(0,-5) : group;
+    return saved ? studyRoute(group,saved) : group;
   }
 
   openMenuLink(event: MouseEvent, drawer: HTMLDialogElement) {
@@ -107,6 +117,7 @@ class App {
       const top = key ? Number(remember('positie:'+key)) : 0;
       window.scrollTo(0,top);
       this.scrollKey = key;
+      if (key) remember('laatste-studie',key);
     }, {injector:this.injector});
   }
 
@@ -120,7 +131,7 @@ class App {
   @HostListener('window:pagehide')
   save() {
     clearTimeout(this.scrollTimer);
-    if (this.scrollKey) remember('positie:'+this.scrollKey,String(Math.round(window.scrollY)));
+    if (this.scrollKey && this.content.html()) remember('positie:'+this.scrollKey,String(Math.round(window.scrollY)));
   }
 
   @HostListener('window:online')

@@ -197,5 +197,10 @@ article :is(h1,h2,h3) {scroll-margin-top:106px}
 .resources a::after {content:"↗";position:absolute;right:9px;top:15px;color:var(--accent);font-size:1.25em}
 .resources a:is(:hover,:focus-visible) {background:var(--soft)}
 .resources a:is(:hover,:focus-visible) strong {text-decoration:underline;text-underline-offset:4px}
+.copy-link {display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.copy-link input {flex:1 1 155px;min-width:0;width:100%;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px}
+.copy-link button {background:var(--navy);color:var(--paper);border-radius:8px;min-height:44px;padding:0 16px}
+.copy-link + p {margin-top:8px;color:var(--accent)}
+
 
 
