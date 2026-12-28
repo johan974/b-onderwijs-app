@@ -1,7 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 
 interface InstallPrompt extends Event {
-  prompt(): Promise<{outcome:string}>;
+  prompt(): Promise<{outcome:string} | void>;
+  userChoice?: Promise<{outcome:string}>;
 }
 
 @Injectable({providedIn:'root'})
@@ -12,6 +13,11 @@ export class Installation {
   readonly offlineReady = signal(false);
   readonly problem = signal(false);
   readonly prompt = signal<InstallPrompt | null>(null);
+  readonly platform = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+    ? 'apple' : /Android/i.test(navigator.userAgent) ? 'android' : 'desktop';
+  readonly link = signal('');
+  readonly copyStatus = signal('');
   private registration?: ServiceWorkerRegistration;
 
   constructor() {
@@ -70,17 +76,36 @@ export class Installation {
     }
   }
 
+  async copy(input: HTMLInputElement) {
+    try {
+      await navigator.clipboard.writeText(input.value);
+      this.copyStatus.set('Link gekopieerd.');
+    } catch {
+      input.focus();
+      input.select();
+      this.copyStatus.set('Kies Kopiëren bij de geselecteerde link.');
+    }
+  }
+
   async install(dialog: HTMLDialogElement) {
     const event = this.prompt();
     if (event) {
       this.prompt.set(null);
       try {
-        if ((await event.prompt()).outcome === 'accepted') this.installed.set(true);
-        return;
+        const choice = await event.prompt() ?? await event.userChoice;
+        if (choice?.outcome === 'accepted') {
+          this.installed.set(true);
+          return;
+        }
       } catch {
         // A browser may withdraw the native prompt in the meantime.
       }
     }
+    const url = new URL(document.baseURI);
+    url.hash = location.hash;
+    this.link.set(url.href);
+    this.copyStatus.set('');
     dialog.showModal();
+    dialog.scrollTop = 0;
   }
 }
