@@ -32,9 +32,9 @@ De workflow `.github/workflows/build.yml` gebruikt een standaard Linux-runner me
 | Gebeurtenis | Bouwopdracht | Uitvoer op de runner | Download |
 | --- | --- | --- | --- |
 | Push naar een andere branch dan `master` | `npm run build:preview` | `dist2/browser/` | `dist2` |
-| PR samengevoegd naar `master` | `npm run build` | `dist/browser/` | `dist` |
+| Push naar `master`, ook door een samengevoegde PR | `npm run build` | `dist/browser/` | `dist` |
 
-Goedkeuren geeft toestemming om samen te voegen. De productiebuild begint na de merge. Een rechtstreekse push naar `master` of een gesloten PR zonder merge maakt geen productieversie. Dit geldt ook voor de eerste wijziging die de workflow toevoegt.
+Goedkeuren geeft toestemming om samen te voegen. De productiebuild begint na de merge. Ook een rechtstreekse push naar `master` publiceert de productieversie, dus bescherm `master` met de regel hieronder. Een gesloten PR zonder merge publiceert niets.
 
 Open **Actions → Berea gemeente bouwen**, kies de geslaagde run bij je commit en klik onder **Artifacts** op **dist2** of **dist**. Pak de zip uit in een lege map. De app staat in `browser/` met de licenties ernaast. Elke run bewaart zijn eigen download zeven dagen. Beide uitvoermappen staan in `.gitignore`. Je kunt de twee bouwopdrachten ook lokaal uitvoeren. Elke opdracht heeft zijn eigen uitvoermap.
 
