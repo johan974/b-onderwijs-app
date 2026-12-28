@@ -1,0 +1,176 @@
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></symbol>
+  <symbol id="lijst" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.3M3 12h.3M3 19h.3"/></symbol>
+  <symbol id="pijl" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="kruis" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  <symbol id="maan" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
+  <symbol id="zon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  <symbol id="installeer" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></symbol>
+  <symbol id="boek" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q5-1 10 2 5-3 10-2V4q-6-1-10 2v15"/></symbol>
+  <symbol id="boeken" viewBox="0 0 24 24"><path d="M3 4h4v16H3zM7 4h4v16H7zM13 5l4-1 4 15-4 1zM3 8h4m0 8h4"/></symbol>
+  <symbol id="zoek" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+  <symbol id="logo" viewBox="0 0 62 52">
+    <path d="M31 22Q20 14 6 14v26q14 0 25 7 11-7 25-7V14q-14 0-25 8v25M1 20v25q16-1 30 5 14-6 30-5V20" stroke-width="2.6"/>
+    <path d="M31 2v15M25 7h12" stroke="var(--gold)" stroke-width="3.3"/>
+  </symbol>
+</svg>
+<header>
+  <div class="bar width">
+    <button class="plain menu" (click)="drawer.showModal()" aria-label="Menu openen" aria-haspopup="dialog"><svg><use href="#menu"/></svg></button>
+    <a class="brand" href="#introductie" aria-label="Berea gemeente onderwijs">
+      <svg><use href="#logo"/></svg>
+      <span>Berea gemeente<small>Onderwijs</small></span>
+    </a>
+    <div class="actions">
+      @if (study()) {
+        <button class="plain" (click)="changeSize(-1)" [disabled]="size()<=16" aria-label="Tekst verkleinen">A−</button>
+        <button class="plain" (click)="changeSize(1)" [disabled]="size()>=30" aria-label="Tekst vergroten">A+</button>
+      }
+      <button class="plain" (click)="toggleDark()" [attr.aria-label]="dark() ? 'Dagstand' : 'Nachtstand'" [title]="dark() ? 'Dagstand' : 'Nachtstand'"><svg><use [attr.href]="dark() ? '#zon' : '#maan'"/></svg></button>
+      @if (study() || series()) {
+        <a class="plain" [href]="'#'+(study() ? group() : 'series')" [attr.aria-label]="study() ? 'Terug naar de lijst' : 'Alle series'" title="Terug naar de lijst"><svg><use href="#lijst"/></svg></a>
+      } @else if (!pwa.installed()) {
+        <button class="install" (click)="pwa.install(help)" aria-label="App installeren"><svg><use href="#installeer"/></svg><span>Installeren</span></button>
+      }
+    </div>
+  </div>
+</header>
+@if (pwa.update(); as worker) {
+  <div class="notice" role="status">Er staat een update klaar. <button (click)="update(worker)">Nu bijwerken <svg><use href="#installeer"/></svg></button></div>
+}
+@if (catalog()?.move; as url) {
+  <div class="notice">Ons onderwijs is verhuisd. <a [href]="url" rel="noreferrer">Open de nieuwe locatie ↗</a></div>
+}
+<main class="width" tabindex="-1">
+  @if (content.error() || content.failedPage()) {
+    <section class="paper"><h1>Laden lukt niet</h1><p>Controleer je verbinding en probeer het opnieuw.</p>
+    <button class="primary" (click)="reload()">Opnieuw laden</button></section>
+  } @else if (catalog(); as data) {
+    @if (route() === 'introductie') {
+      <section class="hero">
+        <div class="intro" [innerHTML]="content.html()"></div>
+        <a class="primary" [href]="last() ? '#'+link(last()!) : '#onderwerpen'">
+          {{ last() ? 'Verder lezen' : 'Naar de onderwerpen' }} <svg><use href="#pijl"/></svg>
+        </a>
+      </section>
+      <h2 class="discover">Ontdek het onderwijs</h2>
+      <div class="cards">
+        <a href="#onderwerpen">
+          <div class="photo path"></div>
+          <div class="cardbody">
+            <svg class="illustration"><use href="#boek"/></svg>
+            <div><h3>Onderwerpen</h3><span>{{data.topics.length}} Bijbelstudies</span></div>
+            <svg class="arrow"><use href="#pijl"/></svg>
+          </div>
+        </a>
+        <a href="#series">
+          <div class="photo hills"></div>
+          <div class="cardbody">
+            <svg class="illustration"><use href="#boeken"/></svg>
+            <div><h3>Series</h3><span>{{data.series.length}} {{data.series.length === 1 ? 'serie' : 'series'}}</span></div>
+            <svg class="arrow"><use href="#pijl"/></svg>
+          </div>
+        </a>
+      </div>
+    } @else if (page(); as current) {
+      <section class="paper">
+        @if (study()) {
+          <a class="back" [href]="'#'+group()"><svg><use href="#lijst"/></svg>{{series()?.title || 'Alle onderwerpen'}}</a>
+          <div class="chapter">{{series() ? 'Deel' : 'Onderwerp'}} {{index()+1}} van {{list()?.length}}</div>
+        }
+        <article [class.resources]="route()==='externe-hulpmiddelen'" [style.font-size.px]="size()" [innerHTML]="content.html()" (click)="read($event,bible)"></article>
+        @if (study() && list(); as all) {
+          <nav class="step" aria-label="Doorlezen">
+            @if (index() > 0) { <a [href]="'#'+link(all[index()-1])">← Vorige</a> }
+            @if (all[index()+1]; as next) {
+              <a class="next" [href]="'#'+link(next)">Volgende →<b>{{next.title}}</b></a>
+            } @else { <a class="next" [href]="'#'+group()">Terug naar de lijst</a> }
+          </nav>
+        }
+      </section>
+    } @else if (route()==='onderwerpen' || route()===group()) {
+      <section class="paper listing">
+        @if (series(); as collection) {
+          <a class="back" href="#series"><svg><use href="#lijst"/></svg>Alle series</a>
+          <h1>{{collection.title}}</h1>
+          @if (collection.description) { <p>{{collection.description}}</p> }
+        } @else {
+          <h1>Onderwerpen</h1>
+          @if (last(); as saved) { <a class="continue" [href]="'#'+link(saved)">Verder lezen · {{saved.title}} →</a> }
+        }
+        <label class="search"><svg><use href="#zoek"/></svg>
+          <input type="search" aria-label="Zoek op titel" placeholder="Zoek op titel" [value]="search()" (input)="search.set($any($event.target).value)">
+        </label>
+        @for (item of results(); track item.path) {
+          <a class="row" [href]="'#'+link(item)">
+            <svg><use href="#boek"/></svg><span>{{item.title}}<small>{{item.minutes}} min lezen</small></span>
+            <svg><use href="#pijl"/></svg>
+          </a>
+        } @empty { <p>Geen studie gevonden. Probeer een ander woord.</p> }
+      </section>
+    } @else if (route()==='series') {
+      <section class="paper listing">
+        <h1>Series</h1>
+        @for (item of data.series; track item.id) {
+          <a class="row" [href]="'#'+continueAt('series/'+item.id,item.parts)">
+            <svg><use href="#boeken"/></svg><span>{{item.title}}<small>{{item.parts.length}} delen · {{continueAt('series/'+item.id,item.parts)==='series/'+item.id ? 'Inhoud bekijken' : 'Verder lezen'}}</small></span>
+            <svg><use href="#pijl"/></svg>
+          </a>
+        } @empty { <p>Er zijn nog geen series.</p> }
+      </section>
+    } @else {
+      <section class="paper"><h1>Pagina niet gevonden</h1><a href="#introductie">Terug naar Introductie</a></section>
+    }
+  } @else { <p role="status">Onderwijs laden…</p> }
+</main>
+<footer class="width">
+  <span>Berea gemeente onderwijs</span>
+  <span class="state" role="status">
+    @if (!online()) { Offline }
+    @else if (pwa.problem()) { Offlineversie controleren <button (click)="reload()">Opnieuw proberen</button> }
+    @else if (pwa.offlineReady()) { <i></i> Offline beschikbaar }
+  </span>
+</footer>
+
+<dialog #drawer class="drawer" (click)="($event.target===drawer) && drawer.close()" aria-label="Hoofdmenu">
+  <section>
+    <div class="rowhead"><h2>Menu</h2><button class="plain" aria-label="Menu sluiten" (click)="drawer.close()"><svg><use href="#kruis"/></svg></button></div>
+    @for (label of menu; track label) {
+      <a [attr.aria-current]="section() === menuRoute(label) ? 'page' : null"
+        [href]="'#'+(label==='Onderwerpen' ? continueAt('onderwerpen',catalog()?.topics) : menuRoute(label))"
+        (click)="openMenuLink($event,drawer)">{{label}}<svg><use href="#pijl"/></svg></a>
+    }
+    <button (click)="toggleDark()"><svg><use [attr.href]="dark() ? '#zon':'#maan'"/></svg>{{dark() ? 'Dagstand' : 'Nachtstand'}}</button>
+    @if (!pwa.installed()) { <button (click)="drawer.close();pwa.install(help)"><svg><use href="#installeer"/></svg>App installeren</button> }
+  </section>
+</dialog>
+<dialog #bible aria-labelledby="ref" class="passage" (click)="($event.target===bible) && bible.close()">
+  <section>
+    <div class="rowhead">
+      <div><small>{{catalog()?.translation}}</small><h2 id="ref">{{ref()}}</h2></div>
+      <button class="plain" aria-label="Bijbeltekst sluiten" (click)="bible.close()"><svg><use href="#kruis"/></svg></button>
+    </div>
+    <div class="verses" [style.font-size.px]="size()+1">
+      @for (verse of visibleVerses(); track verse.n) {
+        <p><sup>{{verse.n}}</sup>{{verse.text || 'Dit vers ontbreekt in de lokale uitgave.'}}</p>
+      } @empty { <p>Dit gedeelte ontbreekt in de lokale uitgave.</p> }
+    </div>
+    @if (verses().length>20) {
+      <nav class="step" aria-label="Bijbelgedeelte doorlezen">
+        <button [disabled]="offset()===0" (click)="shift(-20,bible)">← Vorige</button>
+        <span>{{offset()+1}}–{{offset()+visibleVerses().length}} van {{verses().length}}</span>
+        <button [disabled]="offset()+20>=verses().length" (click)="shift(20,bible)">Volgende →</button>
+      </nav>
+    }
+    @if (catalog()?.translation==='HSV') { <p class="source">Herziene Statenvertaling · Copyright ©2010/2016 Stichting HSV</p> }
+  </section>
+</dialog>
+<dialog #help aria-labelledby="install-title" (click)="($event.target===help) && help.close()">
+  <section>
+    <div class="rowhead"><h2 id="install-title">App installeren</h2><button class="plain" aria-label="Sluiten" (click)="help.close()"><svg><use href="#kruis"/></svg></button></div>
+    <h3>iPhone en iPad</h3><p>Open deze pagina in Safari. Tik op Deel en kies ‘Zet op beginscherm’. Bevestig met ‘Voeg toe’.</p>
+    <h3>Android en Windows</h3><p>Open het menu van Chrome of Edge. Kies ‘App installeren’ of ‘Toevoegen aan startscherm’.</p>
+    <p>Open de app na installatie een keer met internet. Zodra je ‘Offline beschikbaar’ ziet, kun je ook zonder verbinding lezen.</p>
+    @if (pwa.prompt()) { <button class="primary" (click)="help.close();pwa.install(help)">Nu installeren</button> }
+  </section>
+</dialog>

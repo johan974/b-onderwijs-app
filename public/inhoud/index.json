@@ -1,0 +1,51 @@
+{
+  "vertaling": "HSV",
+  "onderwerpen": [
+    "god-kennen",
+    "aanbidding",
+    "de-bijbel",
+    "het-kruis",
+    "bijbelstudie",
+    "gekruisigd",
+    "in-christus",
+    "leiding",
+    "eenheid",
+    "gemeente",
+    "geestelijk-voedsel",
+    "blijven-in-christus",
+    "goede-werken",
+    "wandelen",
+    "strijd",
+    "geestelijke-strijd",
+    "bekering",
+    "doop",
+    "lijden",
+    "spreuken"
+  ],
+  "series": [
+    {
+      "id": "genade",
+      "titel": "Living Daily in God’s Grace (W. Barber)",
+      "beschrijving": "Naar het boek van Wayne Barber. Nederlandse samenvattingen van de inleiding, dertien hoofdstukken en twee bijlagen.",
+      "delen": [
+        "inleiding",
+        "deel-1",
+        "deel-2",
+        "deel-3",
+        "deel-4",
+        "deel-5",
+        "deel-6",
+        "deel-7",
+        "deel-8",
+        "deel-9",
+        "deel-10",
+        "deel-11",
+        "deel-12",
+        "deel-13",
+        "bijlage-a",
+        "bijlage-b"
+      ]
+    }
+  ],
+  "verhuisadres": ""
+}
