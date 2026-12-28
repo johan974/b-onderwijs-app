@@ -57,7 +57,13 @@ GitHub Pages vervangt bij iedere publicatie de hele site. Voor een preview bouwt
 
 Open na een geslaagde publicatie het testadres op je telefoon. Op Android tik je op **Installeren**, op iPhone of iPad kies je in Safari **Deel → Zet op beginscherm**. Wacht op **Offline beschikbaar**. Als je een oude versie ziet, kies dan **Nu bijwerken**. De bestanden uit `dist/` en `dist2/` hoeven niet in Git.
 
-Bekijk bij problemen de stap **Publiceren op GitHub Pages** in de run. Controleer of de omgeving `github-pages` de betreffende branch toestaat onder **Settings → Environments**. Laat bestaande beveiligingsregels in stand. Controleer voor een publicatie de branch en commit en deel de link uit de samenvatting van de run. Dezelfde downloads blijven ook bruikbaar bij een andere HTTPS-host.
+### Toegestane branches voor Pages
+
+Ga bij de eerste publicatie naar [Settings → Environments](https://github.com/johan974/b-onderwijs-app/settings/environments) en open **github-pages**. Staat bij **Deployment branches and tags** alleen `master` vermeld? Laat **Selected branches and tags** en de regel voor `master` staan. Kies **Add deployment branch or tag rule → Branch**, vul de exacte naam van je vertrouwde testbranch in (bijvoorbeeld `feature/github-pages`) en sla de regel op.
+
+Gebruik voor elke nieuwe testbranch een eigen regel. GitHub controleert de bevoegdheid voor de hele website, inclusief de hoofdmap. Houd daarom de lijst beperkt tot vertrouwde branches. Verwijder verouderde regels voor testbranches na afloop. Bij een eerdere afwijzing kun je onder **Actions → Berea gemeente bouwen** de run openen en **Re-run jobs → Re-run failed jobs** kiezen.
+
+Na een geslaagde publicatie staan beide links in het overzicht van de run. Je kunt de downloads ook bij een andere HTTPS-host gebruiken.
 
 ## Eerste keer
 
