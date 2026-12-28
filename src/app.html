@@ -6,6 +6,7 @@
   <symbol id="maan" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
   <symbol id="zon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
   <symbol id="installeer" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></symbol>
+  <symbol id="gelezen" viewBox="0 0 24 24"><path d="M4.5 12.5 10 18 20 6"/></symbol>
   <symbol id="boek" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q5-1 10 2 5-3 10-2V4q-6-1-10 2v15"/></symbol>
   <symbol id="boeken" viewBox="0 0 24 24"><path d="M3 4h4v16H3zM7 4h4v16H7zM13 5l4-1 4 15-4 1zM3 8h4m0 8h4"/></symbol>
   <symbol id="zoek" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
@@ -22,7 +23,12 @@
       <span>Berea gemeente<small>{{preview ? 'Testversie' : 'Onderwijs'}}</small></span>
     </a>
     <div class="actions">
-      @if (study()) {
+      @if (study(); as current) {
+        <button class="plain mark" aria-label="Gelezen" [attr.aria-pressed]="personal.read().has(current.path)"
+          [title]="personal.read().has(current.path) ? 'Markeer als ongelezen' : 'Markeer als gelezen'"
+          (click)="personal.toggleRead(current.path)">
+          <svg aria-hidden="true"><use href="#gelezen"/></svg>
+        </button>
         <button class="plain" (click)="changeSize(-1)" [disabled]="size()<=16" aria-label="Tekst verkleinen">A−</button>
         <button class="plain" (click)="changeSize(1)" [disabled]="size()>=30" aria-label="Tekst vergroten">A+</button>
       }
@@ -40,6 +46,9 @@
 }
 @if (catalog()?.move; as url) {
   <div class="notice">Ons onderwijs is verhuisd. <a [href]="url" rel="noreferrer">Open de nieuwe locatie ↗</a></div>
+}
+@if (personal.temporary()) {
+  <div class="notice" role="status">Opslag is niet beschikbaar. Wijzigingen gelden alleen tot je de app afsluit.</div>
 }
 <main class="width" tabindex="-1">
   @if (content.error() || content.failedPage()) {
@@ -79,6 +88,18 @@
           <div class="chapter">{{series() ? 'Deel' : 'Onderwerp'}} {{index()+1}} van {{list()?.length}}</div>
         }
         <article [class.resources]="route()==='externe-hulpmiddelen'" [style.font-size.px]="size()" [innerHTML]="content.html()" (click)="read($event,bible)"></article>
+        @if (route()==='over' && !personal.temporary()) {
+          <section class="storage">
+            <h2>Mijn leesgegevens</h2>
+            <p>Je leesplek, gelezen studies, nachtstand en tekstgrootte blijven in deze browser op dit apparaat. Als je de websitegegevens wist, verdwijnen ze.</p>
+            @if (personal.persistent()) {
+              <p>Je browser beschermt de gegevens tegen automatisch opruimen bij ruimtegebrek.</p>
+            } @else if (personal.canPersist) {
+              <button (click)="personal.requestPersistence()">Vraag bescherming tegen automatisch opruimen</button>
+              <p role="status">{{personal.persistenceMessage()}}</p>
+            }
+          </section>
+        }
         @if (study() && list(); as all) {
           <nav class="step" aria-label="Doorlezen">
             @if (index() > 0) { <a [href]="'#'+link(all[index()-1])">← Vorige</a> }
@@ -103,7 +124,9 @@
         </label>
         @for (item of results(); track item.path) {
           <a class="row" [href]="'#'+link(item)">
-            <svg><use href="#boek"/></svg><span>{{item.title}}<small>{{item.minutes}} min lezen</small></span>
+            <svg><use href="#boek"/></svg><span>{{item.title}}<small>{{item.minutes}} min lezen
+              @if (personal.read().has(item.path)) { <b class="read-label">✓ Gelezen</b> }
+            </small></span>
             <svg><use href="#pijl"/></svg>
           </a>
         } @empty { <p>Geen studie gevonden. Probeer een ander woord.</p> }

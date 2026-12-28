@@ -201,6 +201,15 @@ article :is(h1,h2,h3) {scroll-margin-top:106px}
 .copy-link input {flex:1 1 155px;min-width:0;width:100%;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px}
 .copy-link button {background:var(--navy);color:var(--paper);border-radius:8px;min-height:44px;padding:0 16px}
 .copy-link + p {margin-top:8px;color:var(--accent)}
-
-
-
+.mark {border:1px solid var(--line);color:var(--muted);background:var(--paper)}
+.mark[aria-pressed="true"],.mark[aria-pressed="true"]:hover {color:var(--paper);background:var(--navy);border-color:var(--navy)}
+.mark svg {stroke-width:2.5}
+.read-label {display:inline-block;margin-left:10px;color:var(--link)}
+@media(max-width:390px) {
+  .bar:has(.mark) .brand svg {width:31px}
+  .bar:has(.mark) .actions {gap:0}
+}
+.storage {border-top:1px solid var(--line);margin-top:28px;padding-top:22px}
+.storage h2 {font-size:24px}
+.storage p {margin-top:12px;line-height:1.55}
+.storage button {margin-top:12px;padding:12px 14px;border-radius:8px;color:var(--navy);background:var(--soft)}
