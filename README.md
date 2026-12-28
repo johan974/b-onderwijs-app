@@ -6,20 +6,43 @@ Nederlandstalige Angular-PWA met losse HTML-studies en een lokale selectie Bijbe
 
 Gebruik `npm start` voor lokaal ontwikkelen. Open het adres uit de terminal op de ontwikkelcomputer. Een telefoon heeft zijn eigen localhost. Gebruik voor installatie op de telefoon de gepubliceerde HTTPS-link.
 
-Maak een lege repository op GitHub. Kies zelf een naam, bijvoorbeeld `berea-gemeente-onderwijs`. Open PowerShell in de projectmap. Vervang GEBRUIKERSNAAM in de opdracht door je eigen account of organisatie. Gebruik het gekopieerde repositoryadres als je een andere naam kiest.
+## Van featurebranch naar productie
+
+Deze repository gebruikt `master` als hoofdbranch. Begin iedere wijziging op een eigen branch. Gebruik bijvoorbeeld vanuit een schone, bijgewerkte `master` de volgende opdrachten.
 
 ```powershell
-git init -b main
-git add .
-git status --short
-git commit -m "Eerste versie Berea gemeente onderwijs"
-git remote add origin https://github.com/GEBRUIKERSNAAM/berea-gemeente-onderwijs.git
-git push -u origin main
+git switch master
+git pull --ff-only
+git switch -c feature/nieuwe-studie
 ```
 
-Controleer vóór de commit de lijst met bestanden. Bij een openbare repository zijn ook de studiebronnen en het bestand met HSV-verzen openbaar. De mappen node_modules en dist en de zipbestanden staan in .gitignore. Gebruik daarna voor wijzigingen `git add .`, `git commit -m "Onderwijs bijgewerkt"` en `git push`.
+Bewerk de bestanden. Selecteer de gewijzigde bestanden in je IDE of met `git add`. Controleer met `git status --short` welke bestanden je gaat delen. Voer vervolgens uit:
 
-GitHub bewaart de broncode. Publiceer de inhoud van `dist/browser` bij een HTTPS-host naar keuze. Je kunt later ook een host aan de repository koppelen die bij een push `npm ci` en `npm run build` uitvoert en `dist/browser` publiceert. De URL van de gepubliceerde startpagina is de link die je deelt. Er is geen download van een zipbestand of GitHub-account nodig voor de lezers.
+```powershell
+git commit -m "Nieuwe studie toegevoegd"
+git push -u origin HEAD
+```
+
+Open op GitHub een pull request (PR) naar `master`. Bij volgende wijzigingen op dezelfde branch volstaat na een nieuwe commit `git push`.
+
+## GitHub Actions
+
+De workflow `.github/workflows/build.yml` gebruikt een standaard Linux-runner met Node.js 24. Voor beide versies draaien eerst `npm ci` en `npm test`.
+
+| Gebeurtenis | Bouwopdracht | Uitvoer op de runner | Download |
+| --- | --- | --- | --- |
+| Push naar een andere branch dan `master` | `npm run build:preview` | `dist2/browser/` | `dist2` |
+| PR samengevoegd naar `master` | `npm run build` | `dist/browser/` | `dist` |
+
+Goedkeuren geeft toestemming om samen te voegen. De productiebuild begint na de merge. Een rechtstreekse push naar `master` of een gesloten PR zonder merge maakt geen productieversie. Dit geldt ook voor de eerste wijziging die de workflow toevoegt.
+
+Open **Actions → Berea gemeente bouwen**, kies de geslaagde run bij je commit en klik onder **Artifacts** op **dist2** of **dist**. Pak de zip uit in een lege map. De app staat in `browser/` met de licenties ernaast. Elke run bewaart zijn eigen download zeven dagen. Beide uitvoermappen staan in `.gitignore`. Je kunt de twee bouwopdrachten ook lokaal uitvoeren. Elke opdracht heeft zijn eigen uitvoermap.
+
+### Goedkeuring verplicht maken
+
+Stel als beheerder op GitHub onder **Settings → Rules → Rulesets** een actieve branchregel in voor `master`. Kies **Require a pull request before merging**, stel het aantal vereiste goedkeuringen in op **1** en laat oude goedkeuringen vervallen bij nieuwe commits. Hiervoor is een tweede beoordelaar nodig. Controleer wie de regel mag omzeilen. Zie [GitHub over branchregels](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#require-a-pull-request-before-merging).
+
+Publiceer de inhoud van `browser/` uit de gekozen download bij een HTTPS-host. Gebruik voor het uitproberen een eigen adres of submap, bijvoorbeeld `/test/`, naast de productieversie in `/onderwijs/`. Deel de URL van de gepubliceerde startpagina met de lezers.
 
 Wie GitHub ook als host wil gebruiken, kan onder **Settings → Pages** GitHub Actions kiezen en in een [Pages-workflow](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) de inhoud van `dist/browser` als Pages-artifact aanbieden. De standaardlink voor een project is `https://GEBRUIKERSNAAM.github.io/berea-gemeente-onderwijs/`. Dit is optioneel.
 
