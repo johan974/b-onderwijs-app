@@ -24,6 +24,7 @@ class App {
   readonly content = inject(Content);
   readonly pwa = inject(Installation);
   private injector = inject(Injector);
+  readonly preview = new URL(document.baseURI).pathname.endsWith('/test/');
   readonly menu = ['Introductie','Onderwerpen','Series','Over','Stijlen','Externe hulpmiddelen'];
   readonly route = signal(location.hash.slice(1) || 'introductie');
   readonly catalog = this.content.catalog;
@@ -55,7 +56,7 @@ class App {
     effect(() => {
       const page = this.page();
       const route = this.route();
-      document.title = (page?.title ?? this.series()?.title ?? this.section()) + ' · Berea gemeente onderwijs';
+      document.title = (page?.title ?? this.series()?.title ?? this.section()) + ' · Berea gemeente onderwijs' + (this.preview ? ' (test)' : '');
       if (this.study() && this.section() === 'onderwerpen') {
         this.resume.set(page!.path);
         remember('onderwerpen',page!.path);

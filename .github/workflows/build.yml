@@ -10,9 +10,16 @@ on:
 permissions:
   contents: read
 
+# Pages replaces the full site. Keep a single publish in progress.
+concurrency:
+  group: onderwijs-pages
+  queue: max
+
 jobs:
   build:
-    if: github.event_name == 'push' || github.event.pull_request.merged == true
+    if: >-
+      (github.event_name == 'push' && !github.event.deleted) ||
+      github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -50,3 +57,49 @@ jobs:
           path: ${{ env.OUTPUT_DIR }}/
           if-no-files-found: error
           retention-days: 7
+
+      # One Pages artifact contains the stable app and the shared mobile preview.
+      # Only the reviewed source on master may supply the root of the site.
+      - name: Stabiele broncode apart ophalen voor een preview
+        if: github.event_name == 'push'
+        uses: actions/checkout@v6
+        with:
+          ref: master
+          path: stable
+          persist-credentials: false
+
+      - name: Stabiele versie voor de hoofdmap bouwen
+        if: github.event_name == 'push'
+        working-directory: stable
+        run: |
+          npm ci
+          npm run build
+
+      - name: Productie en mobiele testversie samenstellen
+        run: node tools/pages.mjs
+
+      - name: Pages-bestanden inpakken
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Publiceren op GitHub Pages
+        id: pages
+        uses: actions/deploy-pages@v4
+
+      - name: Links voor mobiel tonen
+        env:
+          SITE: ${{ steps.pages.outputs.page_url }}
+        run: |
+          echo "[Productie](${SITE%/}/) · [Testversie](${SITE%/}/test/)" >> "$GITHUB_STEP_SUMMARY"

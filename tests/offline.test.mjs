@@ -6,10 +6,10 @@ import vm from 'node:vm';
 const code = await readFile('tools/offline.js','utf8');
 const scope = 'https://voorbeeld.nl/onderwijs/';
 
-function runWorker(storage, version, files, download) {
+function runWorker(storage, version, files, download, scopeUrl = scope) {
   const events = {};
   const self = {
-    registration:{scope}, clients:{claim:async()=>{}},
+    registration:{scope:scopeUrl}, clients:{claim:async()=>{}},
     addEventListener:(name,fn)=>{events[name]=fn;}
   };
   const caches = {
@@ -61,4 +61,27 @@ test('Zonder server starten in een submap, inclusief hash en zoekparameters', as
   assert.ok(cache.has('andere-app'));
   const first = await worker('fetch',{request:{method:'GET',mode:'navigate',url:scope}});
   assert.equal(await first.text(),'index.html');
+});
+
+test('Productie en testversie behouden hun eigen offlinecache bij een update', async () => {
+  const storage = new Map();
+  const testScope = scope + 'test/';
+  const request = url => ({request:{url,method:'GET',mode:'navigate'}});
+  async function install(url, text) {
+    const bytes = new TextEncoder().encode(text);
+    const digest = await crypto.subtle.digest('SHA-256',bytes);
+    const manifest = {'index.html':Buffer.from(digest).toString('hex')};
+    const worker = runWorker(storage,text,manifest,async () => new Response(text),url);
+    await worker('install');
+    await worker('activate');
+    return worker;
+  }
+
+  const live = await install(scope,'productie');
+  await install(testScope,'eerste test');
+  const preview = await install(testScope,'tweede test');
+  assert.equal(storage.size,2);
+  assert.equal(live('fetch',request(testScope)),undefined);
+  assert.equal(await (await preview('fetch',request(testScope))).text(),'tweede test');
+  assert.equal(await (await live('fetch',request(scope))).text(),'productie');
 });

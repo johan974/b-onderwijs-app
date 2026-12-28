@@ -42,9 +42,22 @@ Open **Actions → Berea gemeente bouwen**, kies de geslaagde run bij je commit 
 
 Stel als beheerder op GitHub onder **Settings → Rules → Rulesets** een actieve branchregel in voor `master`. Kies **Require a pull request before merging**, stel het aantal vereiste goedkeuringen in op **1** en laat oude goedkeuringen vervallen bij nieuwe commits. Hiervoor is een tweede beoordelaar nodig. Controleer wie de regel mag omzeilen. Zie [GitHub over branchregels](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#require-a-pull-request-before-merging).
 
-Publiceer de inhoud van `browser/` uit de gekozen download bij een HTTPS-host. Gebruik voor het uitproberen een eigen adres of submap, bijvoorbeeld `/test/`, naast de productieversie in `/onderwijs/`. Deel de URL van de gepubliceerde startpagina met de lezers.
+### GitHub Pages voor de telefoon
 
-Wie GitHub ook als host wil gebruiken, kan onder **Settings → Pages** GitHub Actions kiezen en in een [Pages-workflow](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) de inhoud van `dist/browser` als Pages-artifact aanbieden. De standaardlink voor een project is `https://GEBRUIKERSNAAM.github.io/berea-gemeente-onderwijs/`. Dit is optioneel.
+Deze app is een **projectsite** in de bestaande repository. Open [Settings → Pages](https://github.com/johan974/b-onderwijs-app/settings/pages) en kies bij **Build and deployment → Source** de optie **GitHub Actions**. Dit hoeft maar één keer. Een eigen domein of aparte repository is hiervoor overbodig.
+
+| Versie | Adres om te openen of te installeren |
+| --- | --- |
+| Productie | [https://johan974.github.io/b-onderwijs-app/](https://johan974.github.io/b-onderwijs-app/) |
+| Gedeelde testversie | [https://johan974.github.io/b-onderwijs-app/test/](https://johan974.github.io/b-onderwijs-app/test/) |
+
+Een push op een andere branch dan `master` zet de inhoud van `dist2/browser/` op `test/`. De laatst geslaagde publicatie bepaalt wat iedereen op dit gedeelde testadres ziet. De testversie is openbaar. Push alleen materiaal dat iedereen mag lezen. Een PR uit een fork krijgt geen eigen preview vanuit deze workflow.
+
+GitHub Pages vervangt bij iedere publicatie de hele site. Voor een preview bouwt de workflow de hoofdmap daarom opnieuw vanuit een aparte checkout van `master`. De featurecode komt alleen in `test/`. Houd `master` beschermd zoals hierboven beschreven. Na een merge naar `master` verschijnt de inhoud van `dist/browser/` op het hoofdadres en start `test/` weer met de samengevoegde versie. De app op het testadres heet **Berea TEST** op het beginscherm. Beide versies hebben een eigen offlinecache en leespositie. Ze delen dezelfde weborigin. Gebruik dit uitsluitend voor vertrouwde branches van deze repository.
+
+Open na een geslaagde publicatie het testadres op je telefoon. Op Android tik je op **Installeren**, op iPhone of iPad kies je in Safari **Deel → Zet op beginscherm**. Wacht op **Offline beschikbaar**. Als je een oude versie ziet, kies dan **Nu bijwerken**. De bestanden uit `dist/` en `dist2/` hoeven niet in Git.
+
+Bekijk bij problemen de stap **Publiceren op GitHub Pages** in de run. Controleer of de omgeving `github-pages` de betreffende branch toestaat onder **Settings → Environments**. Laat bestaande beveiligingsregels in stand. Controleer voor een publicatie de branch en commit en deel de link uit de samenvatting van de run. Dezelfde downloads blijven ook bruikbaar bij een andere HTTPS-host.
 
 ## Eerste keer
 
