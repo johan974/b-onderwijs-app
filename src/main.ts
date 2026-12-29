@@ -2,7 +2,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { provideAppInitializer, Component, computed, inject, signal, HostListener, effect, afterNextRender, Injector } from '@angular/core';
 import { linesFor } from './verzen';
 import { Content, Study } from './inhoud';
-import { startRoute, studyRoute } from './leesplek';
+import { readingKey, resolveRoute, startRoute, studyRoute } from './leesplek';
 import { Installation } from './installatie';
 import { ReadingData } from './leesgegevens';
 
@@ -18,16 +18,23 @@ class App {
   readonly pwa = inject(Installation);
   private injector = inject(Injector);
   readonly preview = new URL(document.baseURI).pathname.endsWith('/test/');
-  readonly menu = ['Introductie','Onderwerpen','Series','Over','Stijlen','Externe hulpmiddelen'];
+  readonly menu = ['Introductie','Onderwerpen','Over','Stijlen','Externe hulpmiddelen'];
   readonly route = signal(location.hash.slice(1));
   readonly catalog = this.content.catalog;
   readonly dark = signal(this.personal.get('thema') === 'nacht');
   readonly size = signal(Math.min(30,Math.max(16,Number(this.personal.get('grootte')) || 19)));
   readonly section = computed(() => this.route().split('/')[0]);
-  readonly series = computed(() => this.catalog()?.series.find(s => this.route().split('/')[1] === s.id && this.section() === 'series'));
-  readonly list = computed(() => this.section() === 'onderwerpen' ? this.catalog()?.topics : this.series()?.parts);
-  readonly group = computed(() => this.series() ? 'series/'+this.series()!.id : 'onderwerpen');
-  readonly study = computed(() => this.list()?.find(s => this.link(s) === this.route()));
+  readonly theme = computed(() => this.catalog()?.themes.find(t => t.id === this.section()));
+  readonly selected = signal(this.personal.get('rubriek'));
+  readonly activeTheme = computed(() => this.theme() ?? this.catalog()?.themes.find(t => t.id === this.selected())
+    ?? this.catalog()?.themes.find(t => t.id === 'onderwerpen'));
+  readonly subject = computed(() => this.theme()?.subjects.find(s => s.id === this.route().split('/')[1]));
+  readonly list = computed(() => this.subject()?.parts);
+  readonly group = computed(() => this.section()+'/'+this.subject()?.id);
+  readonly study = computed(() => this.list()?.find(s => studyRoute(s) === this.route()));
+  readonly expanded = signal('');
+  readonly key = readingKey;
+  readonly link = studyRoute;
   readonly index = computed(() => this.list()?.findIndex(s => s === this.study()) ?? -1);
   readonly page = computed(() => this.study() ?? this.catalog()?.pages.find(p => p.path === this.route()+'.html'));
   readonly ref = signal('');
@@ -35,9 +42,21 @@ class App {
   readonly offset = signal(0);
   readonly visibleVerses = computed(() => this.verses().slice(this.offset(),this.offset()+20));
   readonly search = signal('');
-  readonly results = computed(() => this.list()?.filter(s => s.title.toLowerCase().includes(this.search().trim().toLowerCase())));
-  readonly resume = signal(this.personal.get('onderwerpen'));
-  readonly last = computed(() => this.catalog()?.topics.find(s => s.path === this.resume()));
+  readonly results = computed(() => {
+    const query = this.search().trim().toLowerCase();
+    return this.theme()?.subjects.map(subject => {
+      if (!query || subject.title.toLowerCase().includes(query)) return subject;
+      return {...subject, parts:subject.parts.filter(p => p.title.toLowerCase().includes(query))};
+    }).filter(subject => subject.parts.length);
+  });
+  readonly resume = signal(this.personal.get('laatste-studie'));
+  readonly last = computed(() => {
+    const theme = this.activeTheme();
+    if (!theme) return;
+    const saved = this.resume();
+    if (!saved) return;
+    return theme.subjects.flatMap(s => s.parts).find(part => readingKey(part) === saved);
+  });
   readonly online = signal(navigator.onLine);
   private tap?: {time:number; x:number; y:number};
   private scrollKey = '';
@@ -50,25 +69,30 @@ class App {
       const catalog = this.catalog();
       if (!catalog) return;
       const route = this.route();
-      if (!route) {
-        // A shared link or explicit menu choice always wins over a saved reading spot.
-        const start = startRoute(catalog,this.personal.get('laatste-studie'));
-        history.replaceState(history.state,'','#'+start);
-        this.route.set(start);
+      const target = route ? resolveRoute(catalog,route) : startRoute(catalog,this.personal.get('laatste-studie'));
+      if (target !== route) {
+        history.replaceState(history.state,'','#'+target);
+        this.route.set(target);
         return;
       }
       const page = this.page();
-      document.title = (page?.title ?? this.series()?.title ?? this.section()) + ' · Berea gemeente onderwijs' + (this.preview ? ' (test)' : '');
-      if (this.study() && this.section() === 'onderwerpen') {
-        this.resume.set(page!.path);
-        this.personal.set('onderwerpen',page!.path);
+      document.title = (page?.title ?? this.subject()?.title ?? this.theme()?.title ?? this.section()) + ' · Berea gemeente onderwijs' + (this.preview ? ' (test)' : '');
+      const theme = this.theme();
+      if (theme) {
+        this.selected.set(theme.id);
+        this.personal.set('rubriek',theme.id);
+        const study = this.study();
+        const key = 'verder/'+theme.id;
+        if (study) this.personal.set(key,readingKey(study));
+        this.resume.set(this.personal.get(key) || (theme.id === 'onderwerpen' && this.personal.get('onderwerpen')) || this.personal.get('laatste-studie'));
       }
-      if (this.study() && this.series()) this.personal.set(this.group(),page!.path);
+      this.expanded.set(this.subject()?.id ?? '');
       this.content.open(page);
       if (!page && route) this.position('');
     });
     effect(() => {
-      if (this.content.html()) this.position(this.study()?.path ?? '');
+      const study = this.study();
+      if (this.content.html()) this.position(study ? readingKey(study) : '');
     });
   }
 
@@ -76,13 +100,13 @@ class App {
     return label.toLowerCase().replaceAll(' ', '-');
   }
 
-  link(study: Study) {
-    return studyRoute(this.group(),study);
+  filter(value:string) {
+    this.search.set(value);
+    this.expanded.set(value.trim() ? this.results()?.[0]?.id ?? '' : '');
   }
 
-  continueAt(group:string, pages:Study[] = []) {
-    const saved = pages.find(s => s.path === this.personal.get(group));
-    return saved ? studyRoute(group,saved) : group;
+  toggleSubject(id:string) {
+    this.expanded.update(current => current === id ? '' : id);
   }
 
   openMenuLink(event: MouseEvent, drawer: HTMLDialogElement) {
@@ -106,9 +130,12 @@ class App {
   private position(key:string) {
     afterNextRender(() => {
       document.querySelector('main')?.focus({preventScroll:true});
-      if (key && key !== this.study()?.path) return;
+      const study = this.study();
+      if (key && (!study || key !== readingKey(study))) return;
       const top = key ? Number(this.personal.get('positie:'+key)) : 0;
       window.scrollTo(0,top);
+      const subject = this.subject();
+      if (!key && subject) document.getElementById('subject-'+subject.id)?.scrollIntoView({block:'nearest'});
       this.scrollKey = key;
       if (key) this.personal.set('laatste-studie',key);
     }, {injector:this.injector});

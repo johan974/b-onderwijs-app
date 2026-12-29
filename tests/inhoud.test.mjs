@@ -15,6 +15,17 @@ test('Verwijzingen lezen losse verzen, reeksen en hoofdstukken in volgorde', () 
   assert.equal(linesFor('Psalm 1:4',verses)[0].text,undefined);
 });
 
+test('Een doorlopende verwijzing behoudt hoofdstuk- en versnummers in het leesvenster', () => {
+  const bible = {'1 Johannes 1:2':'b','1 Johannes 1:1':'a','1 Johannes 2:1':'c','1 Johannes 2:2':'d'};
+  const page = inspect('<h1>Test</h1><a href="#vers/1_Johannes_1:2-2:1">Lees</a>', 'test.html');
+  assert.deepEqual(linesFor(page.references[0],bible), [{n:'1:2',text:'b'},{n:'2:1',text:'c'}]);
+  assert.deepEqual(linesFor('1 Johannes 1-2',bible).map(v=>v.n), ['1:1','1:2','2:1','2:2']);
+  assert.deepEqual(linesFor('1 Johannes 2:1-1:2',bible), []);
+  assert.deepEqual(linesFor('1 Johannes 1-3',bible), []);
+  delete bible['1 Johannes 1:1'];
+  assert.equal(linesFor('1 Johannes 1',bible)[0].text, undefined);
+});
+
 test('Onveilige of onvolledige studieteksten blokkeren publicatie', () => {
   for (const html of ['<script>alert(1)</script>', '<img src="https://example.org/a.png" alt="x">',
     '<a href="javascript:alert(1)">tekst</a>', '<p onclick="test()">test</p>', '<h1>Tweede titel</h1>',
@@ -41,11 +52,17 @@ test('Alleen Externe hulpmiddelen accepteert beveiligde externe links', () => {
 
 test('Iedere gepubliceerde studie en Bijbelverwijzing is lokaal leesbaar', async () => {
   const data = async file => JSON.parse(await readFile('public/'+file,'utf8'));
-  const index = await data('inhoud/index.json');
+  const index = await data('inhoud/catalogus.json');
   const bible = await data('inhoud/'+index.vertaling.toLowerCase()+'.json');
-  const files = index.onderwerpen.map(slug=>'inhoud/'+slug+'.html');
-  for (const series of index.series) {
-    for (const part of series.delen) files.push('inhoud/'+series.id+'/'+part+'.html');
+  const files = [];
+  for (const theme of index.themas) {
+    const folder = 'inhoud/'+theme;
+    const manifest = await data(folder+'/catalogus.json');
+    for (const subject of manifest.onderwerpen) {
+      const dir = folder+'/'+subject;
+      const item = await data(dir+'/catalogus.json');
+      for (const part of item.delen) files.push(dir+'/'+part+'.html');
+    }
   }
   for (const file of [...files,'introductie.html','over.html','stijlen.html','externe-hulpmiddelen.html']) {
     const html = await readFile('public/'+file,'utf8');
@@ -59,11 +76,39 @@ test('Iedere gepubliceerde studie en Bijbelverwijzing is lokaal leesbaar', async
   assert.equal(new Set(files).size, files.length);
 });
 
+test('Lokale catalogi bepalen de volgorde en weigeren ongeldige of dubbele delen',async t => {
+  const folder = await mkdtemp(join(tmpdir(),'onderwijs-'));
+  t.after(() => rm(folder,{recursive:true,force:true}));
+  await cp('public',folder,{recursive:true});
+  const manifestPath = join(folder,'inhoud/onderwerpen/basis/catalogus.json');
+  const original = await readFile(manifestPath,'utf8');
+  for (const invalid of [['../test'],['test','test'],[],[4]]) {
+    await writeFile(manifestPath,JSON.stringify({titel:'Basis',delen:invalid}));
+    await assert.rejects(publish(folder), /basis\/catalogus\.json/);
+  }
+  await writeFile(manifestPath,original);
+  const indexPath = join(folder,'inhoud/catalogus.json');
+  const index = JSON.parse(await readFile(indexPath,'utf8'));
+  await publish(folder);
+  const catalog = JSON.parse(await readFile(join(folder,'catalogus.json'),'utf8'));
+  assert.deepEqual(catalog.themes.map(t => t.id),index.themas);
+  for (const theme of catalog.themes) {
+    const dir = join(folder,'inhoud',theme.id);
+    const manifest = JSON.parse(await readFile(join(dir,'catalogus.json'),'utf8'));
+    assert.deepEqual(theme.subjects.map(s => s.id),manifest.onderwerpen);
+    for (const subject of theme.subjects) {
+      const item = JSON.parse(await readFile(join(dir,subject.id,'catalogus.json'),'utf8'));
+      assert.deepEqual(subject.parts.map(p => p.path),item.delen.map(id =>
+        'inhoud/'+theme.id+'/'+subject.id+'/'+id+'.html'));
+    }
+  }
+});
+
 test('De centrale vertaalkeuze wijzigt de bron en weigert een onvolledige uitgave',async t => {
   const folder = await mkdtemp(join(tmpdir(),'onderwijs-'));
   t.after(() => rm(folder,{recursive:true,force:true}));
   await cp('public',folder,{recursive:true});
-  const indexPath = join(folder,'inhoud/index.json');
+  const indexPath = join(folder,'inhoud/catalogus.json');
   const index = JSON.parse(await readFile(indexPath,'utf8'));
   index.vertaling = 'EBV';
   await writeFile(indexPath,JSON.stringify(index));

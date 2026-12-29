@@ -1,7 +1,7 @@
 <h1>Stijlen</h1>
 <p>Elke studie heeft een eigen HTML-bestand in <code>inhoud</code>. Begin met één titel. De app gebruikt die ook in de lijst. Volg de voorbeelden hieronder voor een rustige, herkenbare opmaak.</p>
 <h2>Een nieuwe studie toevoegen</h2>
-<p>Kopieer een bestaande studie, geef het bestand een eigen naam zoals <code>gebed.html</code> en zet <code>"gebed"</code> op de gewenste plek in <code>onderwerpen</code> in <code>inhoud/index.json</code>. Bewaar de naam bij latere wijzigingen. De leesplek is aan die naam gekoppeld.</p>
+<p>Kopieer een studie binnen een groep, bijvoorbeeld <code>inhoud/onderwerpen/basis</code>. Geef het bestand een eigen naam zoals <code>gebed.html</code> en zet <code>"gebed"</code> op de gewenste plek in <code>delen</code> in de plaatselijke <code>catalogus.json</code>. Houd de bestandsnaam gelijk bij correcties.</p>
 <pre>&lt;h1&gt;Gebed&lt;/h1&gt;
 &lt;p&gt;Schrijf hier je inleiding.&lt;/p&gt;
 &lt;h2&gt;Luisteren naar God&lt;/h2&gt;
@@ -16,8 +16,8 @@
 <p>Voeg direct onder de titel een foto toe. Bewaar die bij de inhoud en geef een korte beschrijving. Geef met <strong>vet</strong> of <em>cursief</em> nadruk aan enkele woorden.</p>
 <pre>&lt;img src="inhoud/beelden/veld.webp" alt="Een veld in de ochtendzon"&gt;</pre>
 <blockquote>Gebruik een blokcitaat voor een letterlijk citaat. Vermeld de bron erbij.</blockquote>
-<h2>Een serie samenstellen</h2>
-<p>Maak een map in <code>inhoud</code> met de naam van de serie. Voeg in <code>series</code> een regel toe volgens het voorbeeld van <code>genade</code>. Zet de introductie vooraan in <code>delen</code>, gevolgd door de hoofdstukken. Gebruik dezelfde opmaak als bij onderwerpen.</p>
+<h2>Een groep toevoegen</h2>
+<p>Maak in de themamap een map voor de groep. Voeg de mapnaam toe aan <code>onderwerpen</code> in de catalogus van het thema. Geef de groep een eigen <code>catalogus.json</code> met een <code>titel</code> en de lijst <code>delen</code>. Zie bijvoorbeeld <code>inhoud/boeken/genade</code>.</p>
 <h2>Nachtstand en lettergrootte</h2>
 <p>Gebruik voor een studie de bestaande koppen, alinea’s en tekstvakken. In de nachtstand krijgen ze vanzelf passende kleuren. Met A− en A+ past iedere lezer de tekst aan. De app onthoudt deze voorkeur op het apparaat.</p>
 <h2>Wijzigingen publiceren</h2>

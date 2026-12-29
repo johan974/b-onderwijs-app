@@ -5,15 +5,19 @@ export interface Study {
   title: string;
   minutes: number;
 }
-export interface Series {
+export interface Subject {
   id: string;
   title: string;
   description: string;
   parts: Study[];
 }
+export interface Theme {
+  id: string;
+  title: string;
+  subjects: Subject[];
+}
 export interface Catalog {
-  topics: Study[];
-  series: Series[];
+  themes: Theme[];
   pages: Study[];
   bible: string;
   translation: 'HSV' | 'EBV';
@@ -41,7 +45,10 @@ export class Content {
     this.error.set(false);
     try {
       const data: Catalog = await (await this.get('catalogus.json')).json();
-      if (!Array.isArray(data.topics) || !Array.isArray(data.series) || !Array.isArray(data.pages)
+      if (!Array.isArray(data.themes) || !data.themes.length || !Array.isArray(data.pages)
+        || !data.themes.every(theme => Array.isArray(theme.subjects) && theme.subjects.every(subject =>
+          Array.isArray(subject.parts) && subject.parts.every(part => typeof part.title === 'string'
+            && /^inhoud\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+\.html$/.test(part.path))))
         || data.bible !== 'inhoud/' + data.translation.toLowerCase() + '.json') throw Error();
       this.verses = await (await this.get(data.bible)).json();
       this.catalog.set(data);
