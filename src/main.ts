@@ -5,15 +5,18 @@ import { Content, Study } from './inhoud';
 import { readingKey, resolveRoute, startRoute, studyRoute } from './leesplek';
 import { Installation } from './installatie';
 import { ReadingData } from './leesgegevens';
+import { Review } from './review-component';
 
 @Component({
   selector:'onderwijs-app',
   standalone:true,
+  imports:[Review],
   templateUrl:'./app.html',
   host: { '[class.nacht]':'dark()' }
 })
 class App {
   readonly personal = inject(ReadingData);
+  readonly reviewing = signal(false);
   readonly content = inject(Content);
   readonly pwa = inject(Installation);
   private injector = inject(Injector);
@@ -120,6 +123,7 @@ class App {
   @HostListener('window:hashchange')
   navigate() {
     this.save();
+    this.reviewing.set(false);
     this.scrollKey = '';
     this.tap = undefined;
     this.search.set('');
@@ -170,8 +174,30 @@ class App {
     this.personal.set('thema',this.dark() ? 'nacht' : 'dag');
   }
 
-  read(event: MouseEvent, dialog: HTMLDialogElement) {
+  toggleReview() {
+    this.tap = undefined;
+    this.reviewing.update(active => !active);
+    for (const paragraph of document.querySelectorAll('article p, article li')) {
+      if (this.reviewing()) {
+        paragraph.setAttribute('tabindex','0');
+        paragraph.setAttribute('role','button');
+      } else {
+        paragraph.removeAttribute('tabindex');
+        paragraph.removeAttribute('role');
+      }
+    }
+  }
+
+  read(event: Event, dialog: HTMLDialogElement, review: Review) {
     if (!(event.target instanceof Element)) return;
+    if (this.reviewing()) {
+      event.preventDefault();
+      const paragraph = event.target.closest('p,li');
+      const study = this.study();
+      if (paragraph && study) review.select(study,paragraph);
+      return;
+    }
+    if (!(event instanceof MouseEvent)) return;
     const anchor = event.target.closest('a');
     if (anchor) {
       if (anchor.target === '_blank') return;

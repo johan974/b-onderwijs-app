@@ -1,4 +1,5 @@
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="pen" viewBox="0 0 24 24"><path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></symbol>
   <symbol id="menu" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></symbol>
   <symbol id="lijst" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.3M3 12h.3M3 19h.3"/></symbol>
   <symbol id="pijl" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
@@ -34,6 +35,8 @@
     </div>
     <div class="actions">
       @if (study(); as current) {
+        <button class="plain mark" aria-label="Wijziging voorstellen" title="Wijziging voorstellen"
+          [attr.aria-pressed]="reviewing()" (click)="toggleReview()"><svg><use href="#pen"/></svg></button>
         <button class="plain mark" aria-label="Gelezen" [attr.aria-pressed]="personal.read().has(key(current))"
           [title]="personal.read().has(key(current)) ? 'Markeer als ongelezen' : 'Markeer als gelezen'"
           (click)="personal.toggleRead(key(current))">
@@ -51,6 +54,14 @@
     </div>
   </div>
 </header>
+@if (reviewing()) {
+  <div class="notice review-bar">
+    <span>Tik op een alinea.</span>
+    <button (click)="review.openList()">Mijn voorstellen ({{review.drafts().length}})</button>
+    <button (click)="toggleReview()">Klaar</button>
+  </div>
+}
+<app-review #review [online]="online()" />
 @if (pwa.update(); as worker) {
   <div class="notice" role="status">Er staat een update klaar. <button (click)="update(worker)">Nu bijwerken <svg><use href="#installeer"/></svg></button></div>
 }
@@ -92,7 +103,9 @@
           <a class="back" [href]="'#'+group()"><svg><use href="#lijst"/></svg>{{subject()?.title}}</a>
           <div class="chapter">{{section()==='onderwerpen' ? 'Onderwerp' : 'Deel'}} {{index()+1}} van {{list()?.length}}</div>
         }
-        <article [class.resources]="route()==='externe-hulpmiddelen'" [style.font-size.px]="size()" [innerHTML]="content.html()" (click)="read($event,bible)"></article>
+        <article [class.resources]="route()==='externe-hulpmiddelen'" [class.reviewing]="reviewing()"
+          [style.font-size.px]="size()" [innerHTML]="content.html()" (click)="read($event,bible,review)"
+          (keydown.enter)="read($event,bible,review)" (keydown.space)="read($event,bible,review)"></article>
         @if (route()==='over' && !personal.temporary()) {
           <section class="storage">
             <h2>Mijn leesgegevens</h2>
@@ -178,6 +191,7 @@
         [href]="'#'+menuRoute(label)"
         (click)="openMenuLink($event,drawer)">{{label}}<svg><use href="#pijl"/></svg></a>
     }
+    <button (click)="drawer.close();review.openList()"><svg><use href="#pen"/></svg>Mijn voorstellen ({{review.drafts().length}})</button>
     <button (click)="toggleDark()"><svg><use [attr.href]="dark() ? '#zon':'#maan'"/></svg>{{dark() ? 'Dagstand' : 'Nachtstand'}}</button>
     @if (!pwa.installed()) { <button (click)="drawer.close();pwa.install(help)"><svg><use href="#installeer"/></svg>App installeren</button> }
   </section>
