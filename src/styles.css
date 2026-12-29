@@ -1,3 +1,4 @@
+@import './review.css';
 * {box-sizing:border-box}
 body {margin:0; background:#f9f8f4; font-family:"Segoe UI",Arial,sans-serif}
 onderwijs-app {
@@ -205,6 +206,16 @@ dialog p {line-height:1.6;margin:0 0 14px}
   .photo {width:26%}
 }
 article {touch-action:manipulation}
+.review-bar {position:sticky;top:88px;z-index:2;font-size:15px}
+.review-bar button {min-height:40px;text-decoration:underline;text-underline-offset:4px}
+.reviewing :is(p,li) {cursor:pointer;outline:1px dashed var(--gold);outline-offset:3px}
+.reviewing :is(p,li):is(:hover,:focus-visible) {background:var(--soft);outline:2px solid var(--gold)}
+@media(max-width:690px) {
+  .review-bar {top:70px}
+}
+@media(max-width:560px) {
+  .review-bar {top:94px;gap:8px;padding:4px;font-size:14px}
+}
 .passage nav {margin:0 0 16px;padding:12px 0;border:none;font-size:15px;align-items:center}
 .passage nav button {min-height:44px}
 .passage nav button:disabled {visibility:hidden}

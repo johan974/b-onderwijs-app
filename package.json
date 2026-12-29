@@ -4,6 +4,7 @@
   "type": "module",
   "engines": { "node": ">=24.15" },
   "scripts": {
+    "review": "node tools/review.mjs",
     "start": "npm run inhoud && ng serve",
     "bijwerken": "node tools/bijwerken.mjs",
     "build": "npm run inhoud && ng build && node tools/catalogus.mjs dist/browser",

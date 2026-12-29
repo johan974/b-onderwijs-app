@@ -1,0 +1,20 @@
+app-review {
+display:contents;
+dialog {overflow-wrap:anywhere}
+.rowhead {margin-bottom:16px}
+.rowhead h2 {font-size:clamp(22px,6vw,28px)}
+.where {color:var(--muted);font-size:14px;margin-top:6px}
+.original,.draft p {white-space:pre-line}
+h4,label {display:block;margin:14px 0 6px;font-weight:600}
+textarea {width:100%;padding:12px;border:1px solid var(--muted);border-radius:8px;
+  background:var(--canvas);font:16px/1.5 "Segoe UI",sans-serif;color:inherit;resize:vertical}
+textarea:focus-visible {outline:3px solid var(--gold)}
+.buttons {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.buttons button {min-height:44px;font-weight:600}
+.editor-actions {position:sticky;bottom:0;background:var(--paper);padding:8px 0}
+.primary:disabled {cursor:default}
+.primary {margin:0}
+.draft {border-top:1px solid var(--line);margin-top:20px}
+a:not(.primary) {color:var(--link);text-decoration:underline;display:inline-block;margin-bottom:12px}
+[role=alert] {color:var(--accent);font-weight:600}
+}
