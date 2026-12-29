@@ -242,7 +242,6 @@ article :is(h1,h2,h3) {scroll-margin-top:106px}
 .mark {border:1px solid var(--line);color:var(--muted);background:var(--paper)}
 .mark[aria-pressed="true"],.mark[aria-pressed="true"]:hover {color:var(--paper);background:var(--navy);border-color:var(--navy)}
 .mark svg {stroke-width:2.5}
-.read-label {display:inline-block;margin-left:10px;color:var(--link)}
 @media(max-width:390px) {
   .bar:has(.mark) .choose svg {width:31px}
   .bar:has(.mark) .actions {gap:0}
