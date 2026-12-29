@@ -32,8 +32,15 @@ header {background:var(--paper);color:var(--navy);border-bottom:1px solid var(--
 .menu svg {width:28px;height:28px;stroke-width:1.9}
 .brand {gap:13px;font-size:26px;font-weight:600;letter-spacing:-.7px;margin-left:20px;padding-left:28px;position:relative}
 .brand:before {content:"";position:absolute;left:0;height:36px;width:1px;background:var(--line)}
-.brand svg {height:49px;width:56px}
-.brand small {display:block;text-transform:uppercase;letter-spacing:.31em;color:var(--accent);font:600 11px/1.2 "Segoe UI",Arial,sans-serif;letter-spacing:.32em;margin-top:5px}
+.choose {display:flex;align-items:center;gap:5px;min-height:44px;border-radius:8px;color:var(--navy)}
+.choose svg {height:49px;width:56px}
+.choose:after {content:"";width:6px;height:6px;border:solid var(--accent);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 4px 0}
+.choose:hover,.brand:has(:popover-open) .choose,#themes a:hover,#themes [aria-current] {background:var(--soft)}
+#themes {position:fixed;inset:76px auto auto max(4%,calc(50% - 500px));margin:0;width:min(270px,92vw);max-height:calc(100dvh - 90px);
+  background:var(--paper);color:var(--navy);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 12px 30px #10294230}
+#themes a {display:flex;align-items:center;justify-content:space-between;border-radius:8px;padding:13px;font:18px/1.3 "Segoe UI",sans-serif;letter-spacing:normal}
+#themes svg {color:var(--accent);width:19px;height:19px}
+.brand small {display:block;text-transform:uppercase;color:var(--accent);font:600 11px/1.2 "Segoe UI",Arial,sans-serif;letter-spacing:.18em;margin-top:5px}
 .actions {margin-left:auto;gap:8px}
 .install,.primary {justify-content:center;gap:10px;font-weight:600;font-size:15px;min-height:44px;padding:0 20px;border-radius:9px;background:var(--navy);color:var(--paper)}
 .install {margin-left:10px}
@@ -99,6 +106,15 @@ pre {padding:15px;border-radius:8px}
 .row {border-bottom:1px solid var(--line);padding:21px 0;gap:19px;font:22px/1.3 Georgia,serif;color:var(--navy)}
 .row:hover,.drawer a:hover {color:var(--accent)}
 .row svg:first-child {color:var(--accent)}
+.subject {border-bottom:1px solid var(--line);font-size:clamp(21px,3vw,26px)}
+.subject button {display:flex;align-items:center;gap:14px;width:100%;padding:19px 0;text-align:left;scroll-margin-top:110px}
+.subject button:hover,.subject button[aria-expanded=true] {color:var(--accent)}
+.subject svg {width:19px;height:19px;color:var(--accent)}
+.subject [aria-expanded=true] svg {transform:rotate(90deg)}
+.subject small {margin-left:auto;min-width:2em;padding:4px 8px;text-align:center;border-radius:20px;background:var(--soft);font:600 14px "Segoe UI",sans-serif}
+.parts {margin-left:9px;padding-left:clamp(16px,4vw,36px);border-left:2px solid var(--line)}
+.parts p {padding-top:18px;color:var(--muted)}
+.parts .row {padding:16px 0;font-size:20px}
 .study-book {overflow:visible}
 .row small {font-family:"Segoe UI",Arial,sans-serif;font-size:14px}
 
@@ -134,14 +150,13 @@ dialog p {line-height:1.6;margin:0 0 14px}
   .width {width:calc(100% - 32px)}
   .bar {height:70px}
   .brand {font-size:20px;gap:7px;margin-left:4px;padding-left:0}
-  .brand svg {width:39px;height:37px}
+  .choose svg {width:39px;height:37px}
   .brand:before,.install span {display:none}
   .brand small {font-size:9px;margin-top:3px}
   .install {padding:0;margin:0;width:40px;min-height:40px;border-radius:50%}
   .plain {min-width:40px;height:44px}
   .menu svg {width:24px}
   .actions {gap:2px}
-  .bar:has(.actions a) .brand span {display:none}
   main {padding:18px 0 30px}
   .hero {border-radius:16px;padding:clamp(134px,39vw,202px) 25px 28px}
   .hero:before {width:100%;height:clamp(198px,56vw,270px);background-position:95% center}
@@ -171,8 +186,20 @@ dialog p {line-height:1.6;margin:0 0 14px}
   dialog section {padding:0 21px 20px}
   .rowhead h2 {font-size:25px}
 }
+@media(max-width:560px) {
+  #themes {top:60px}
+  .bar:has(.mark) {height:auto;flex-wrap:wrap;padding-top:6px}
+  .bar:has(.mark) .actions {width:100%;justify-content:space-between}
+  .parts .row {font-size:18px;gap:10px}
+  .brand {font-size:18px}
+  .choose {gap:2px}
+  .brand small {letter-spacing:.12em}
+}
 @media(max-width:370px) {
-  .brand svg {display:none}
+  .brand {font-size:16px;gap:4px;margin-left:0}
+  .brand small {letter-spacing:.07em}
+  .choose svg {width:31px}
+  .actions {gap:0}
   .cardbody h3 {font-size:19px}
   .cardbody {padding-inline:10px}
   .photo {width:26%}
@@ -182,7 +209,6 @@ article {touch-action:manipulation}
 .passage nav button {min-height:44px}
 .passage nav button:disabled {visibility:hidden}
 @media (max-width:350px) {
-  .bar:has(.actions a) .brand {display:none}
   .passage nav {flex-wrap:wrap}
 }
 article :is(h1,h2,h3) {scroll-margin-top:106px}
@@ -207,7 +233,7 @@ article :is(h1,h2,h3) {scroll-margin-top:106px}
 .mark svg {stroke-width:2.5}
 .read-label {display:inline-block;margin-left:10px;color:var(--link)}
 @media(max-width:390px) {
-  .bar:has(.mark) .brand svg {width:31px}
+  .bar:has(.mark) .choose svg {width:31px}
   .bar:has(.mark) .actions {gap:0}
 }
 .storage {border-top:1px solid var(--line);margin-top:28px;padding-top:22px}

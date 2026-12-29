@@ -84,17 +84,19 @@ Voor een lokale test van de echte PWA met de meegeleverde Node-installatie en Py
 Werk in **public/inhoud**. Bewaar HTML en JSON als UTF-8. In de app staat onder **Stijlen** een voorbeeld van de opmaak.
 
 1. Pas voor een correctie alleen het betreffende HTML-bestand aan. Houd de bestandsnaam gelijk om de leesplek en bladwijzers te bewaren.
-2. Kopieer voor een nieuw onderwerp een pagina naar bijvoorbeeld `public/inhoud/gebed.html`. Voeg in `public/inhoud/index.json` de naam `"gebed"` toe aan `onderwerpen`. De volgorde in de lijst bepaalt de leesvolgorde. Gebruik kleine letters, cijfers en verbindingsstreepjes.
-3. Maak voor een nieuwe serie een eigen map onder `public/inhoud`. Een serie met de naam `gebedsleven` en twee bestanden `begin.html` en `luisteren.html` krijgt in de lijst `series` het volgende object.
+2. Elke map heeft een eigen `catalogus.json`. De volgorde in `themas` bepaalt het keuzemenu onder het boeklogo. In elke themamap bepaalt `onderwerpen` de volgorde van de uitklapbare groepen. In elke groepsmap bepaalt `delen` de volgorde van de HTML-bestanden.
+3. Voeg bijvoorbeeld `gebed.html` toe in `public/inhoud/onderwerpen/basis/` en zet `"gebed"` op de gewenste plaats in `delen` in dezelfde map. Gebruik kleine letters, cijfers en verbindingsstreepjes. Gebruik binnen Onderwerpen unieke bestandsnamen, ook tussen groepen.
+4. Verplaats een deel door het HTML-bestand te verplaatsen en de twee lokale lijsten aan te passen. Voor een nieuw boek voeg je bijvoorbeeld `"gebedsleven"` toe aan `onderwerpen` in `boeken/catalogus.json`. Maak de map `boeken/gebedsleven/` met `begin.html`, `luisteren.html` en deze `catalogus.json`.
 
 ```json
 {
-  "id": "gebedsleven",
   "titel": "Leven met gebed",
   "beschrijving": "Een inleiding en een eerste studie.",
   "delen": ["begin", "luisteren"]
 }
 ```
+
+Met `npm run inhoud` controleer je de mappen en bouw je de gezamenlijke `public/catalogus.json`. Bewerk alleen de bronbestanden onder `public/inhoud/`.
 
 Gebruik in HTML bijvoorbeeld het volgende.
 
@@ -117,7 +119,7 @@ Bewerk `public/externe-hulpmiddelen.html` en voer na de eerste build `npm run bi
 
 ## Bijbelteksten
 
-Eén keuze in **public/inhoud/index.json** bepaalt de vertaling voor de hele app, inclusief het label in het leesvenster.
+Eén keuze in **public/inhoud/catalogus.json** bepaalt de vertaling voor de hele app, inclusief het label in het leesvenster.
 
 ```json
 "vertaling": "HSV"
@@ -134,7 +136,7 @@ De actieve bron is `public/inhoud/hsv.json`. Gebruik één sleutel per vers, bij
 
 Voor de latere overstap plaats je een compleet bestand `public/inhoud/ebv.json` met dezelfde sleutels en de desbetreffende EBV-teksten. Wijzig op de aangegeven plek HSV in EBV. Alle koppelingen blijven werken. De publicatiecontrole keurt ontbrekende expliciete verzen af. Controleer bij een andere versnummering en bij hele hoofdstukken ook de inhoud. Letterlijke citaten die al in een HTML-studie staan blijven deel van de brontekst.
 
-Bron van de losse versteksten: Herziene Statenvertaling, Copyright ©2010/2016 Stichting HSV. Zie [gebruik HSV-teksten](https://herzienestatenvertaling.nl/over-hsv) en [de officiële leesomgeving](https://herzienestatenvertaling.nl/teksten/johannes/17). Voor een publieke bronrepository verdient ook de afzonderlijke verspreiding van het JSON-bestand aandacht. Controleer voor publicatie de gebruiksrechten van het studiemateriaal en van de meegeleverde afbeelding uit Word. De voorbeeldserie bevat eigen Nederlandse samenvattingen van het aangeleverde boek van Wayne Barber.
+Bron van de losse versteksten: Herziene Statenvertaling, Copyright ©2010/2016 Stichting HSV. Zie [gebruik HSV-teksten](https://herzienestatenvertaling.nl/over-hsv) en [de officiële leesomgeving](https://herzienestatenvertaling.nl/teksten/johannes/17). Voor een publieke bronrepository verdient ook de afzonderlijke verspreiding van het JSON-bestand aandacht. Controleer voor publicatie de gebruiksrechten van het studiemateriaal en van de meegeleverde afbeelding uit Word. Het eerste boek bevat eigen Nederlandse samenvattingen van het aangeleverde boek van Wayne Barber.
 
 ## Publiceren en bijwerken
 
