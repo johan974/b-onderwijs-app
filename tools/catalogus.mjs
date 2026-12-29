@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { readFile, writeFile, readdir, stat } from 'node:fs/promises';
 import { join, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -135,6 +136,10 @@ export async function publish(folder) {
   assets.add(bible);
   if (folder === 'public') await checkPublic(folder, assets);
   const catalog = {themes, pages, bible, translation:index.vertaling, move:index.verhuisadres || ''};
+  // The stable checkout and preview can be built in the same Actions job.
+  if (process.env.GITHUB_ACTIONS) {
+    catalog.revision = execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+  }
   await writeFile(join(folder,'catalogus.json'), JSON.stringify(catalog,null,2)+'\n');
   console.log(themes.length, 'thema’s,', refs.size, 'verwijzingen');
   if (folder === 'public') return;

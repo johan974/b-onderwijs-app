@@ -1,0 +1,57 @@
+<dialog #panel aria-labelledby="review-heading">
+  <section>
+    @if (current(); as item) {
+      <div class="rowhead">
+        <h2 id="review-heading">Wijziging voorstellen</h2>
+      </div>
+      <h3>{{item.title}}</h3>
+      <p class="where">{{item.path}} · regel {{item.line}}</p>
+      <h4>Oud</h4>
+      <p class="original">{{original()}}</p>
+      <label for="proposal">Nieuw</label>
+      <textarea #proposal id="proposal" rows="8" lang="nl" [value]="value()" (input)="value.set(proposal.value)"></textarea>
+      @if (error()) { <p role="alert">{{error()}}</p> }
+      <div class="buttons editor-actions">
+        <button (click)="panel.close()">Annuleren</button>
+        <button class="primary" [disabled]="!value().trim() || value()===original()" (click)="save(item)">Bewaar</button>
+      </div>
+    } @else {
+      <div class="rowhead">
+        <h2 id="review-heading">Mijn voorstellen</h2>
+        <button class="plain" aria-label="Sluiten" (click)="panel.close()"><svg><use href="#kruis"/></svg></button>
+      </div>
+      <p>Concepten staan op dit apparaat. Tik op <strong>Open GitHub-issue</strong> en verstuur het openbare voorstel op GitHub.</p>
+      @if (online()) {
+        <a [href]="github+'/issues?q=is%3Aissue+is%3Aopen'" target="_blank" rel="noopener noreferrer">Openstaande issues bekijken ↗</a>
+      } @else {
+        <p role="status">Zodra je online bent, kun je GitHub openen.</p>
+      }
+      @if (error()) { <p role="alert">{{error()}}</p> }
+      @for (draft of drafts(); track draft) {
+        <div class="draft">
+          <h3>{{draft.title}}</h3>
+          <p class="where">{{draft.date}} · regel {{draft.line}}</p>
+          <p><b>Oud</b> {{text(draft.old)}}</p>
+          <p><b>Nieuw</b> {{text(draft.replacement)}}</p>
+          @if (online()) {
+            <a class="primary" [href]="issueLink(draft)" target="_blank" rel="noopener noreferrer">Open GitHub-issue ↗</a>
+          }
+          @if (removing()===draft) {
+            <p>Dit lokale concept verwijderen?</p>
+            <div class="buttons">
+              <button (click)="removing.set(null)">Annuleren</button>
+              <button (click)="remove(draft)">Ja, verwijderen</button>
+            </div>
+          } @else {
+            <div class="buttons">
+              <button (click)="open(draft)">Bewerken</button>
+              <button (click)="removing.set(draft)">Verwijderen</button>
+            </div>
+          }
+        </div>
+      } @empty {
+        <p>Je hebt nog geen voorstellen. Tik in een studie op het potlood en kies een alinea.</p>
+      }
+    }
+  </section>
+</dialog>
