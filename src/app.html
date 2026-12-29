@@ -118,11 +118,11 @@
             }
           </section>
         }
-        @if (study() && list(); as all) {
+        @if (study(); as current) {
           <nav class="step" aria-label="Doorlezen">
-            @if (index() > 0) { <a [href]="'#'+link(all[index()-1])">← Vorige</a> }
-            @if (all[index()+1]; as next) {
-              <a class="next" [href]="'#'+link(next)">Volgende →<b>{{next.title}}</b></a>
+            @if (list()?.[index()-1]; as previous) { <a [href]="'#'+link(previous)">← Vorige</a> }
+            @if (list()?.[index()+1]; as next) {
+              <a class="next" [href]="'#'+link(next)" (click)="personal.markRead(key(current))">Volgende →<b>{{next.title}}</b></a>
             } @else { <a class="next" [href]="'#'+group()">Terug naar de lijst</a> }
           </nav>
         }
@@ -151,18 +151,17 @@
             @for (item of entry.parts; track item.path) {
               @let isRead = personal.read().has(key(item));
               <a class="row" [href]="'#'+link(item)">
-                <svg class="study-book" viewBox="0 0 24 24" aria-hidden="true">
+                <svg class="study-book" viewBox="0 0 24 24" [attr.aria-hidden]="isRead ? null : 'true'"
+                  [attr.role]="isRead ? 'img' : null" [attr.aria-label]="isRead ? 'Gelezen' : null">
                   <use href="#boek"/>
                   @if (isRead) {
                     <g transform="translate(18 18)">
-                      <circle r="8" fill="var(--paper)" stroke="none"/>
-                      <use href="#gelezen" x="-7" y="-7" width="14" height="14" stroke="var(--read-green)" stroke-width="4"/>
+                      <circle r="9.5" fill="var(--read-green)" stroke="var(--paper)" stroke-width="2"/>
+                      <use href="#gelezen" x="-9" y="-9" width="18" height="18" stroke="var(--paper)" stroke-width="4"/>
                     </g>
                   }
                 </svg>
-                <span>{{item.title}}<small>{{item.minutes}} min lezen
-                  @if (isRead) { <b class="read-label">Gelezen</b> }
-                </small></span>
+                <span>{{item.title}}<small>{{item.minutes}} min lezen</small></span>
                 <svg><use href="#pijl"/></svg>
               </a>
             }

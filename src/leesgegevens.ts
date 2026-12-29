@@ -142,6 +142,10 @@ export class ReadingData {
     }
   }
 
+  markRead(path:string) {
+    if (!this.read().has(path)) this.toggleRead(path);
+  }
+
   toggleRead(path:string) {
     const next = new Set(this.read());
     if (next.has(path)) next.delete(path);
