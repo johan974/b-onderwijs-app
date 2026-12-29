@@ -1,4 +1,25 @@
 export function linesFor(ref: string, bible: Record<string,string>) {
+  // A dash between verse numbers alone (e.g. 3:16-18) stays within one chapter.
+  const span = /^(.+) (\d{1,3})(?::(\d{1,3}))?-(\d{1,3})(?::(\d{1,3}))?$/.exec(ref);
+  if (span && (!span[3] || span[5])) {
+    const [, book, first, start, last, end] = span;
+    const firstChapter = Number(first);
+    const lastChapter = Number(last);
+    if (Boolean(start) !== Boolean(end) || firstChapter < 1 || lastChapter <= firstChapter || lastChapter > 150) return [];
+    const passage = [];
+    for (let chapter = firstChapter; chapter <= lastChapter; chapter++) {
+      const name = book + ' ' + chapter;
+      const from = chapter === firstChapter && start ? Number(start) : 1;
+      const to = chapter === lastChapter && end ? Number(end) : chapterEnd(name, bible);
+      if (from < 1 || to < from || to > 200) return [];
+      for (let verse = from; verse <= to; verse++) {
+        const n = chapter + ':' + verse;
+        passage.push({ n, text: bible[book + ' ' + n] });
+      }
+    }
+    return passage;
+  }
+
   const [chapter, range] = ref.split(':');
   const numbers = new Set<number>();
   if (range) {
@@ -8,9 +29,16 @@ export function linesFor(ref: string, bible: Record<string,string>) {
       for (let i = from; i <= to; i++) numbers.add(i);
     }
   } else {
-    for (const key of Object.keys(bible)) {
-      if (key.startsWith(chapter + ':')) numbers.add(Number(key.split(':')[1]));
-    }
+    const last = chapterEnd(chapter, bible);
+    for (let i = 1; i <= last; i++) numbers.add(i);
   }
   return [...numbers].sort((a,b) => a-b).map(n => ({ n, text: bible[chapter + ':' + n] }));
+}
+
+function chapterEnd(chapter: string, bible: Record<string,string>) {
+  let last = 0;
+  for (const key of Object.keys(bible)) {
+    if (key.startsWith(chapter + ':')) last = Math.max(last, Number(key.split(':')[1]));
+  }
+  return last;
 }

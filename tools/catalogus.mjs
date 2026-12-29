@@ -6,7 +6,7 @@ import { linesFor } from '../src/verzen.ts';
 import { parseFragment } from 'parse5';
 
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const reference = /^#vers\/[1-3]?[A-Za-zëü_]+_\d{1,3}(:\d{1,3}(-\d{1,3})?(,\d{1,3}(-\d{1,3})?)*)?$/;
+const reference = /^#vers\/[1-3]?[A-Za-zëü_]+_\d{1,3}(-\d{1,3}|:\d{1,3}-\d{1,3}:\d{1,3}|:\d{1,3}(-\d{1,3})?(,\d{1,3}(-\d{1,3})?)*)?$/;
 const elements = new Set('h1 h2 h3 p aside ul ol li em strong blockquote img a br pre code'.split(' '));
 const hash = data => createHash('sha256').update(data).digest('hex');
 

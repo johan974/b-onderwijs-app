@@ -15,6 +15,17 @@ test('Verwijzingen lezen losse verzen, reeksen en hoofdstukken in volgorde', () 
   assert.equal(linesFor('Psalm 1:4',verses)[0].text,undefined);
 });
 
+test('Een doorlopende verwijzing behoudt hoofdstuk- en versnummers in het leesvenster', () => {
+  const bible = {'1 Johannes 1:2':'b','1 Johannes 1:1':'a','1 Johannes 2:1':'c','1 Johannes 2:2':'d'};
+  const page = inspect('<h1>Test</h1><a href="#vers/1_Johannes_1:2-2:1">Lees</a>', 'test.html');
+  assert.deepEqual(linesFor(page.references[0],bible), [{n:'1:2',text:'b'},{n:'2:1',text:'c'}]);
+  assert.deepEqual(linesFor('1 Johannes 1-2',bible).map(v=>v.n), ['1:1','1:2','2:1','2:2']);
+  assert.deepEqual(linesFor('1 Johannes 2:1-1:2',bible), []);
+  assert.deepEqual(linesFor('1 Johannes 1-3',bible), []);
+  delete bible['1 Johannes 1:1'];
+  assert.equal(linesFor('1 Johannes 1',bible)[0].text, undefined);
+});
+
 test('Onveilige of onvolledige studieteksten blokkeren publicatie', () => {
   for (const html of ['<script>alert(1)</script>', '<img src="https://example.org/a.png" alt="x">',
     '<a href="javascript:alert(1)">tekst</a>', '<p onclick="test()">test</p>', '<h1>Tweede titel</h1>',

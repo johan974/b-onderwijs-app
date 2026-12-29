@@ -133,6 +133,8 @@ De actieve bron is `public/inhoud/hsv.json`. Gebruik één sleutel per vers, bij
 | 1 Korinthe 13:1-7 | `#vers/1_Korinthe_13:1-7` |
 | Romeinen 8:1,23 | `#vers/Romeinen_8:1,23` |
 | Psalm 139 | `#vers/Psalm_139` |
+| 1 Korinthe 12-14 | `#vers/1_Korinthe_12-14` |
+| Efeze 4:25-5:2 | `#vers/Efeze_4:25-5:2` |
 
 Voor de latere overstap plaats je een compleet bestand `public/inhoud/ebv.json` met dezelfde sleutels en de desbetreffende EBV-teksten. Wijzig op de aangegeven plek HSV in EBV. Alle koppelingen blijven werken. De publicatiecontrole keurt ontbrekende expliciete verzen af. Controleer bij een andere versnummering en bij hele hoofdstukken ook de inhoud. Letterlijke citaten die al in een HTML-studie staan blijven deel van de brontekst.
 
