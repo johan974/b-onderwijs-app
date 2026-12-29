@@ -1,231 +1,699 @@
 {
-  "topics": [
+  "themes": [
     {
-      "path": "inhoud/god-kennen.html",
-      "title": "God kennen (Knowing God, Packer)",
-      "minutes": 6
-    },
-    {
-      "path": "inhoud/aanbidding.html",
-      "title": "God aanbidden om wie Hij is",
-      "minutes": 4
-    },
-    {
-      "path": "inhoud/de-bijbel.html",
-      "title": "Het grote belang van de Bijbel voor iedere christen",
-      "minutes": 4
-    },
-    {
-      "path": "inhoud/het-kruis.html",
-      "title": "Het centraal stellen van het Kruis van Christus",
-      "minutes": 1
-    },
-    {
-      "path": "inhoud/bijbelstudie.html",
-      "title": "Bijbelstudie",
-      "minutes": 3
-    },
-    {
-      "path": "inhoud/gekruisigd.html",
-      "title": "Met Christus gekruisigd ( Rom 6:6  en  Gal 2:20 )",
-      "minutes": 4
-    },
-    {
-      "path": "inhoud/in-christus.html",
-      "title": "In Christus",
-      "minutes": 4
-    },
-    {
-      "path": "inhoud/leiding.html",
-      "title": "Leiding van de Heilige Geest",
-      "minutes": 5
-    },
-    {
-      "path": "inhoud/eenheid.html",
-      "title": "Leven vanuit onze eenheid met Christus – wandelen door geloof",
-      "minutes": 4
-    },
-    {
-      "path": "inhoud/gemeente.html",
-      "title": "Gods belang m.b.t. gemeenteleven",
-      "minutes": 4
-    },
-    {
-      "path": "inhoud/geestelijk-voedsel.html",
-      "title": "Geestelijk voedsel (o.a. in stille tijd)",
-      "minutes": 4
-    },
-    {
-      "path": "inhoud/blijven-in-christus.html",
-      "title": "Blijven in Christus is de sleutel tot vruchtbaarheid (Tautges)",
-      "minutes": 4
-    },
-    {
-      "path": "inhoud/goede-werken.html",
-      "title": "Overwinnen in goede werken (Finley, Victorious in Christu)",
-      "minutes": 5
-    },
-    {
-      "path": "inhoud/wandelen.html",
-      "title": "Wandelen met de Geest",
-      "minutes": 1
-    },
-    {
-      "path": "inhoud/strijd.html",
-      "title": "Geestelijke strijd",
-      "minutes": 5
-    },
-    {
-      "path": "inhoud/geestelijke-strijd.html",
-      "title": "Geestelijke strijd (opmerkingen uit Dynamics of Spiritual Life)",
-      "minutes": 2
-    },
-    {
-      "path": "inhoud/bekering.html",
-      "title": "Bekering en verlossing",
-      "minutes": 5
-    },
-    {
-      "path": "inhoud/doop.html",
-      "title": "Doop",
-      "minutes": 13
-    },
-    {
-      "path": "inhoud/lijden.html",
-      "title": "Lijden",
-      "minutes": 4
-    },
-    {
-      "path": "inhoud/spreuken.html",
-      "title": "Spreuken - Gods levenslessen uit het Bijbelboek Spreuken",
-      "minutes": 8
-    },
-    {
-      "path": "inhoud/heb-de-wereld-niet-lief.html",
-      "title": "Heb de wereld niet lief",
-      "minutes": 5
-    },
-    {
-      "path": "inhoud/god-aanbidden.html",
-      "title": "God aanbidden",
-      "minutes": 4
-    },
-    {
-      "path": "inhoud/gods-wil-zoeken-vinden-en-doen.html",
-      "title": "Gods wil zoeken, vinden en doen",
-      "minutes": 5
-    },
-    {
-      "path": "inhoud/wie-dienen-we-echt.html",
-      "title": "Wie dienen we echt? God of toch onszelf?",
-      "minutes": 4
-    },
-    {
-      "path": "inhoud/eerste-liefde.html",
-      "title": "Eerste liefde – Opnieuw verlangen naar God",
-      "minutes": 4
-    },
-    {
-      "path": "inhoud/geestelijke-bedreigingen-binnen-de-gemeente.html",
-      "title": "Geestelijke bedreigingen binnen de gemeente",
-      "minutes": 4
-    },
-    {
-      "path": "inhoud/geestelijke-bedreigingen-in-het-christelijke-leven.html",
-      "title": "Geestelijke bedreigingen in het christelijke leven",
-      "minutes": 5
-    },
-    {
-      "path": "inhoud/drie-dwalingen-tegenover-het-ware-evangelie.html",
-      "title": "Drie dwalingen tegenover het ware evangelie",
-      "minutes": 5
-    }
-  ],
-  "series": [
-    {
-      "id": "genade",
-      "title": "Living Daily in God’s Grace (W. Barber)",
-      "description": "Naar het boek van Wayne Barber. Nederlandse samenvattingen van de inleiding, dertien hoofdstukken en twee bijlagen.",
-      "parts": [
+      "id": "onderwerpen",
+      "title": "Onderwerpen",
+      "subjects": [
         {
-          "path": "inhoud/genade/inleiding.html",
-          "title": "Rust vinden in Gods genade",
-          "minutes": 1
+          "id": "basis",
+          "title": "Basis",
+          "description": "",
+          "parts": [
+            {
+              "path": "inhoud/onderwerpen/basis/god-kennen.html",
+              "title": "God kennen (Knowing God, Packer)",
+              "minutes": 6
+            },
+            {
+              "path": "inhoud/onderwerpen/basis/aanbidding.html",
+              "title": "God aanbidden om wie Hij is",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/onderwerpen/basis/de-bijbel.html",
+              "title": "Het grote belang van de Bijbel voor iedere christen",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/onderwerpen/basis/het-kruis.html",
+              "title": "Het centraal stellen van het Kruis van Christus",
+              "minutes": 1
+            },
+            {
+              "path": "inhoud/onderwerpen/basis/bekering.html",
+              "title": "Bekering en verlossing",
+              "minutes": 5
+            },
+            {
+              "path": "inhoud/onderwerpen/basis/doop.html",
+              "title": "Doop",
+              "minutes": 13
+            },
+            {
+              "path": "inhoud/onderwerpen/basis/in-christus.html",
+              "title": "In Christus",
+              "minutes": 4
+            }
+          ]
         },
         {
-          "path": "inhoud/genade/deel-1.html",
-          "title": "Wat gaat er mis met mij?",
-          "minutes": 1
+          "id": "leven",
+          "title": "Leven",
+          "description": "",
+          "parts": [
+            {
+              "path": "inhoud/onderwerpen/leven/geestelijk-voedsel.html",
+              "title": "Geestelijk voedsel (o.a. in stille tijd)",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/onderwerpen/leven/blijven-in-christus.html",
+              "title": "Blijven in Christus is de sleutel tot vruchtbaarheid (Tautges)",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/onderwerpen/leven/gekruisigd.html",
+              "title": "Met Christus gekruisigd ( Rom 6:6  en  Gal 2:20 )",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/onderwerpen/leven/god-aanbidden.html",
+              "title": "God aanbidden",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/onderwerpen/leven/bijbelstudie.html",
+              "title": "Bijbelstudie",
+              "minutes": 3
+            },
+            {
+              "path": "inhoud/onderwerpen/leven/spreuken.html",
+              "title": "Spreuken - Gods levenslessen uit het Bijbelboek Spreuken",
+              "minutes": 8
+            },
+            {
+              "path": "inhoud/onderwerpen/leven/wandelen.html",
+              "title": "Wandelen met de Geest",
+              "minutes": 1
+            },
+            {
+              "path": "inhoud/onderwerpen/leven/goede-werken.html",
+              "title": "Overwinnen in goede werken (Finley, Victorious in Christu)",
+              "minutes": 5
+            },
+            {
+              "path": "inhoud/onderwerpen/leven/leiding.html",
+              "title": "Leiding van de Heilige Geest",
+              "minutes": 5
+            }
+          ]
         },
         {
-          "path": "inhoud/genade/deel-2.html",
-          "title": "De hardnekkigheid van de zonde",
-          "minutes": 1
+          "id": "gemeenteleven",
+          "title": "Gemeenteleven",
+          "description": "",
+          "parts": [
+            {
+              "path": "inhoud/onderwerpen/gemeenteleven/gemeente.html",
+              "title": "Gods belang m.b.t. gemeenteleven",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/onderwerpen/gemeenteleven/eenheid.html",
+              "title": "Leven vanuit onze eenheid met Christus – wandelen door geloof",
+              "minutes": 4
+            }
+          ]
         },
         {
-          "path": "inhoud/genade/deel-3.html",
-          "title": "De versnelling in de vrij",
-          "minutes": 1
+          "id": "discipelschap",
+          "title": "Discipelschap",
+          "description": "",
+          "parts": [
+            {
+              "path": "inhoud/onderwerpen/discipelschap/eerste-liefde.html",
+              "title": "Eerste liefde – Opnieuw verlangen naar God",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/onderwerpen/discipelschap/gods-wil-zoeken-vinden-en-doen.html",
+              "title": "Gods wil zoeken, vinden en doen",
+              "minutes": 5
+            },
+            {
+              "path": "inhoud/onderwerpen/discipelschap/wie-dienen-we-echt.html",
+              "title": "Wie dienen we echt? God of toch onszelf?",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/onderwerpen/discipelschap/geestelijke-strijd.html",
+              "title": "Geestelijke strijd (opmerkingen uit Dynamics of Spiritual Life)",
+              "minutes": 2
+            },
+            {
+              "path": "inhoud/onderwerpen/discipelschap/strijd.html",
+              "title": "Geestelijke strijd",
+              "minutes": 5
+            }
+          ]
         },
         {
-          "path": "inhoud/genade/deel-4.html",
-          "title": "Je overgeven aan God",
-          "minutes": 1
+          "id": "diverse-onderwerpen",
+          "title": "Diverse onderwerpen",
+          "description": "",
+          "parts": [
+            {
+              "path": "inhoud/onderwerpen/diverse-onderwerpen/lijden.html",
+              "title": "Lijden",
+              "minutes": 4
+            }
+          ]
         },
         {
-          "path": "inhoud/genade/deel-5.html",
-          "title": "Wat doet God met mij?",
-          "minutes": 1
+          "id": "bedreigingen",
+          "title": "Bedreigingen",
+          "description": "",
+          "parts": [
+            {
+              "path": "inhoud/onderwerpen/bedreigingen/geestelijke-bedreigingen-in-het-christelijke-leven.html",
+              "title": "Geestelijke bedreigingen in het christelijke leven",
+              "minutes": 5
+            },
+            {
+              "path": "inhoud/onderwerpen/bedreigingen/geestelijke-bedreigingen-binnen-de-gemeente.html",
+              "title": "Geestelijke bedreigingen binnen de gemeente",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/onderwerpen/bedreigingen/heb-de-wereld-niet-lief.html",
+              "title": "Heb de wereld niet lief",
+              "minutes": 5
+            },
+            {
+              "path": "inhoud/onderwerpen/bedreigingen/drie-dwalingen-tegenover-het-ware-evangelie.html",
+              "title": "Drie dwalingen tegenover het ware evangelie",
+              "minutes": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "studies",
+      "title": "Studies",
+      "subjects": [
+        {
+          "id": "god-leren-kennen",
+          "title": "Deel 1 — God leren kennen",
+          "description": "",
+          "parts": [
+            {
+              "path": "inhoud/studies/god-leren-kennen/studie-1.html",
+              "title": "1. Wie God is – Zijn wezen en eigenschappen",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/god-leren-kennen/studie-2.html",
+              "title": "2. De liefde van God",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/god-leren-kennen/studie-3.html",
+              "title": "3. De heiligheid en rechtvaardigheid van God",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/god-leren-kennen/studie-4.html",
+              "title": "4. De genade en barmhartigheid van God",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/god-leren-kennen/studie-5.html",
+              "title": "5. Gods soevereiniteit en trouw",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/god-leren-kennen/studie-6.html",
+              "title": "6. God kennen als onze hemelse Vader",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/god-leren-kennen/studie-7.html",
+              "title": "7. Aanbidding van God",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/god-leren-kennen/studie-8.html",
+              "title": "8. De vreze des Heeren",
+              "minutes": 4
+            }
+          ]
         },
         {
-          "path": "inhoud/genade/deel-6.html",
-          "title": "Een broodje voor Jezus",
-          "minutes": 1
+          "id": "het-evangelie-en-onze-verlossing",
+          "title": "Deel 2 — Het evangelie en onze verlossing",
+          "description": "",
+          "parts": [
+            {
+              "path": "inhoud/studies/het-evangelie-en-onze-verlossing/studie-9.html",
+              "title": "9. Wie Jezus Christus is",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/het-evangelie-en-onze-verlossing/studie-10.html",
+              "title": "10. De ernst en gevolgen van de zonde",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/het-evangelie-en-onze-verlossing/studie-11.html",
+              "title": "11. Het ware evangelie",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/het-evangelie-en-onze-verlossing/studie-12.html",
+              "title": "12. Het kruis als middelpunt van het christelijke geloof",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/het-evangelie-en-onze-verlossing/studie-13.html",
+              "title": "13. De opstanding van Jezus Christus",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/het-evangelie-en-onze-verlossing/studie-14.html",
+              "title": "14. Bekering en geloof",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/het-evangelie-en-onze-verlossing/studie-15.html",
+              "title": "15. Rechtvaardiging door geloof",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/het-evangelie-en-onze-verlossing/studie-16.html",
+              "title": "16. Wedergeboorte en het nieuwe leven",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/het-evangelie-en-onze-verlossing/studie-17.html",
+              "title": "17. De zekerheid van ons behoud",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/het-evangelie-en-onze-verlossing/studie-18.html",
+              "title": "18. De christelijke doop",
+              "minutes": 4
+            }
+          ]
         },
         {
-          "path": "inhoud/genade/deel-7.html",
-          "title": "Christus is mijn leven",
-          "minutes": 1
+          "id": "onze-identiteit-en-ons-leven-in-christus",
+          "title": "Deel 3 — Onze identiteit en ons leven in Christus",
+          "description": "",
+          "parts": [
+            {
+              "path": "inhoud/studies/onze-identiteit-en-ons-leven-in-christus/studie-19.html",
+              "title": "19. De rijkdom van het in Christus zijn",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/onze-identiteit-en-ons-leven-in-christus/studie-20.html",
+              "title": "20. Met Christus gekruisigd en opgestaan",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/onze-identiteit-en-ons-leven-in-christus/studie-21.html",
+              "title": "21. Onze identiteit als kinderen van God",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/onze-identiteit-en-ons-leven-in-christus/studie-22.html",
+              "title": "22. Jezus Christus als Heer van ons leven",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/onze-identiteit-en-ons-leven-in-christus/studie-23.html",
+              "title": "23. Blijven in Christus",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/onze-identiteit-en-ons-leven-in-christus/studie-24.html",
+              "title": "24. Leven vanuit genade in plaats van eigen kracht",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/onze-identiteit-en-ons-leven-in-christus/studie-25.html",
+              "title": "25. Christelijke vrijheid en verantwoordelijkheid",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/onze-identiteit-en-ons-leven-in-christus/studie-26.html",
+              "title": "26. Geestelijke groei en heiliging",
+              "minutes": 4
+            }
+          ]
         },
         {
-          "path": "inhoud/genade/deel-8.html",
-          "title": "Dienaren van Jezus",
-          "minutes": 1
+          "id": "de-heilige-geest-en-onze-omgang-met-god",
+          "title": "Deel 4 — De Heilige Geest en onze omgang met God",
+          "description": "",
+          "parts": [
+            {
+              "path": "inhoud/studies/de-heilige-geest-en-onze-omgang-met-god/studie-27.html",
+              "title": "27. De persoon en het werk van de Heilige Geest",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/de-heilige-geest-en-onze-omgang-met-god/studie-28.html",
+              "title": "28. De leiding en vervulling van de Heilige Geest",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/de-heilige-geest-en-onze-omgang-met-god/studie-29.html",
+              "title": "29. De vrucht van de Heilige Geest",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/de-heilige-geest-en-onze-omgang-met-god/studie-30.html",
+              "title": "30. De geestelijke gaven",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/de-heilige-geest-en-onze-omgang-met-god/studie-31.html",
+              "title": "31. Het grote belang en gezag van Gods Woord",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/de-heilige-geest-en-onze-omgang-met-god/studie-32.html",
+              "title": "32. De Bijbel bestuderen, begrijpen en toepassen",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/de-heilige-geest-en-onze-omgang-met-god/studie-33.html",
+              "title": "33. Gebed en vertrouwelijke omgang met God",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/de-heilige-geest-en-onze-omgang-met-god/studie-34.html",
+              "title": "34. Gods wil kennen en gehoorzamen",
+              "minutes": 4
+            }
+          ]
         },
         {
-          "path": "inhoud/genade/deel-9.html",
-          "title": "Anders omgaan met de Schrift",
-          "minutes": 1
+          "id": "praktisch-discipelschap",
+          "title": "Deel 5 — Praktisch discipelschap",
+          "description": "",
+          "parts": [
+            {
+              "path": "inhoud/studies/praktisch-discipelschap/studie-35.html",
+              "title": "35. God liefhebben boven alles – onze eerste liefde",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/praktisch-discipelschap/studie-36.html",
+              "title": "36. Jezus volgen, zelfverloochening en het dragen van ons kruis",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/praktisch-discipelschap/studie-37.html",
+              "title": "37. Geloof en vertrouwen op God",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/praktisch-discipelschap/studie-38.html",
+              "title": "38. Liefde voor onze medemens",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/praktisch-discipelschap/studie-39.html",
+              "title": "39. Nederigheid en zachtmoedigheid",
+              "minutes": 3
+            },
+            {
+              "path": "inhoud/studies/praktisch-discipelschap/studie-40.html",
+              "title": "40. Vergeving ontvangen en anderen vergeven",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/praktisch-discipelschap/studie-41.html",
+              "title": "41. Reinheid van hart, gedachten en levenswandel",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/praktisch-discipelschap/studie-42.html",
+              "title": "42. Wijsheid voor het dagelijkse leven",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/praktisch-discipelschap/studie-43.html",
+              "title": "43. Omgaan met geld, bezit, tijd en verantwoordelijkheden",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/praktisch-discipelschap/studie-44.html",
+              "title": "44. Spreken tot eer van God",
+              "minutes": 3
+            }
+          ]
         },
         {
-          "path": "inhoud/genade/deel-10.html",
-          "title": "Met andere ogen naar het leven kijken",
-          "minutes": 1
+          "id": "geestelijke-strijd-en-bedreigingen",
+          "title": "Deel 6 — Geestelijke strijd en bedreigingen",
+          "description": "",
+          "parts": [
+            {
+              "path": "inhoud/studies/geestelijke-strijd-en-bedreigingen/studie-45.html",
+              "title": "45. De geestelijke strijd: het vlees, de wereld en de duivel",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/geestelijke-strijd-en-bedreigingen/studie-46.html",
+              "title": "46. Omgaan met verzoekingen",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/geestelijke-strijd-en-bedreigingen/studie-47.html",
+              "title": "47. Zondigen, belijden en herstel",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/geestelijke-strijd-en-bedreigingen/studie-48.html",
+              "title": "48. Hoogmoed, zelfgerichtheid en eigen gerechtigheid",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/geestelijke-strijd-en-bedreigingen/studie-49.html",
+              "title": "49. Bitterheid, boosheid en een kritische houding",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/geestelijke-strijd-en-bedreigingen/studie-50.html",
+              "title": "50. Moralisme, religiositeit en goedkope genade",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/geestelijke-strijd-en-bedreigingen/studie-51.html",
+              "title": "51. Onderscheidingsvermogen en dwaalleringen",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/geestelijke-strijd-en-bedreigingen/studie-52.html",
+              "title": "52. Omgaan met lijden, beproevingen, zorgen en teleurstellingen",
+              "minutes": 4
+            }
+          ]
         },
         {
-          "path": "inhoud/genade/deel-11.html",
-          "title": "Een nieuw doel in het dienen",
-          "minutes": 1
+          "id": "gemeente-zijn-en-onze-opdracht",
+          "title": "Deel 7 — Gemeente zijn en onze opdracht",
+          "description": "",
+          "parts": [
+            {
+              "path": "inhoud/studies/gemeente-zijn-en-onze-opdracht/studie-53.html",
+              "title": "53. Het grote belang van gemeente zijn",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/gemeente-zijn-en-onze-opdracht/studie-54.html",
+              "title": "54. De gemeente als lichaam van Christus",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/gemeente-zijn-en-onze-opdracht/studie-55.html",
+              "title": "55. Het avondmaal",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/gemeente-zijn-en-onze-opdracht/studie-56.html",
+              "title": "56. Elkaar dienen, bemoedigen en terechtwijzen",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/gemeente-zijn-en-onze-opdracht/studie-57.html",
+              "title": "57. Eenheid, conflicten en bedreigingen binnen de gemeente",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/gemeente-zijn-en-onze-opdracht/studie-58.html",
+              "title": "58. Getuigen van Jezus Christus en discipelen maken",
+              "minutes": 4
+            }
+          ]
         },
         {
-          "path": "inhoud/genade/deel-12.html",
-          "title": "Kracht voor de geestelijke strijd",
-          "minutes": 1
-        },
+          "id": "onze-toekomstige-hoop",
+          "title": "Deel 8 — Onze toekomstige hoop",
+          "description": "",
+          "parts": [
+            {
+              "path": "inhoud/studies/onze-toekomstige-hoop/studie-59.html",
+              "title": "59. De wederkomst van Christus, waakzaamheid en volharding",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/studies/onze-toekomstige-hoop/studie-60.html",
+              "title": "60. Het eeuwige leven, het oordeel en de toekomstige heerlijkheid",
+              "minutes": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "boeken",
+      "title": "Boeken",
+      "subjects": [
         {
-          "path": "inhoud/genade/deel-13.html",
-          "title": "Waarom we nooit uitgeleerd zijn",
-          "minutes": 1
-        },
+          "id": "genade",
+          "title": "Living Daily in God’s Grace (W. Barber)",
+          "description": "Naar het boek van Wayne Barber. Nederlandse samenvattingen van de inleiding, dertien hoofdstukken en twee bijlagen.",
+          "parts": [
+            {
+              "path": "inhoud/boeken/genade/inleiding.html",
+              "title": "Rust vinden in Gods genade",
+              "minutes": 1
+            },
+            {
+              "path": "inhoud/boeken/genade/deel-1.html",
+              "title": "Wat gaat er mis met mij?",
+              "minutes": 1
+            },
+            {
+              "path": "inhoud/boeken/genade/deel-2.html",
+              "title": "De hardnekkigheid van de zonde",
+              "minutes": 1
+            },
+            {
+              "path": "inhoud/boeken/genade/deel-3.html",
+              "title": "De versnelling in de vrij",
+              "minutes": 1
+            },
+            {
+              "path": "inhoud/boeken/genade/deel-4.html",
+              "title": "Je overgeven aan God",
+              "minutes": 1
+            },
+            {
+              "path": "inhoud/boeken/genade/deel-5.html",
+              "title": "Wat doet God met mij?",
+              "minutes": 1
+            },
+            {
+              "path": "inhoud/boeken/genade/deel-6.html",
+              "title": "Een broodje voor Jezus",
+              "minutes": 1
+            },
+            {
+              "path": "inhoud/boeken/genade/deel-7.html",
+              "title": "Christus is mijn leven",
+              "minutes": 1
+            },
+            {
+              "path": "inhoud/boeken/genade/deel-8.html",
+              "title": "Dienaren van Jezus",
+              "minutes": 1
+            },
+            {
+              "path": "inhoud/boeken/genade/deel-9.html",
+              "title": "Anders omgaan met de Schrift",
+              "minutes": 1
+            },
+            {
+              "path": "inhoud/boeken/genade/deel-10.html",
+              "title": "Met andere ogen naar het leven kijken",
+              "minutes": 1
+            },
+            {
+              "path": "inhoud/boeken/genade/deel-11.html",
+              "title": "Een nieuw doel in het dienen",
+              "minutes": 1
+            },
+            {
+              "path": "inhoud/boeken/genade/deel-12.html",
+              "title": "Kracht voor de geestelijke strijd",
+              "minutes": 1
+            },
+            {
+              "path": "inhoud/boeken/genade/deel-13.html",
+              "title": "Waarom we nooit uitgeleerd zijn",
+              "minutes": 1
+            },
+            {
+              "path": "inhoud/boeken/genade/bijlage-a.html",
+              "title": "Bijlage A · Een relatie met God",
+              "minutes": 1
+            },
+            {
+              "path": "inhoud/boeken/genade/bijlage-b.html",
+              "title": "Bijlage B · Bidden voor wie nog niet gelooft",
+              "minutes": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "artikelen",
+      "title": "Artikelen",
+      "subjects": [
         {
-          "path": "inhoud/genade/bijlage-a.html",
-          "title": "Bijlage A · Een relatie met God",
-          "minutes": 1
-        },
+          "id": "tbd",
+          "title": "TBD",
+          "description": "",
+          "parts": [
+            {
+              "path": "inhoud/artikelen/tbd/nader-in-te-vullen.html",
+              "title": "Nader in te vullen",
+              "minutes": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bijbelboeken",
+      "title": "Bijbelboeken",
+      "subjects": [
         {
-          "path": "inhoud/genade/bijlage-b.html",
-          "title": "Bijlage B · Bidden voor wie nog niet gelooft",
-          "minutes": 1
+          "id": "tbd",
+          "title": "TBD",
+          "description": "",
+          "parts": [
+            {
+              "path": "inhoud/bijbelboeken/tbd/nader-in-te-vullen.html",
+              "title": "Nader in te vullen",
+              "minutes": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "themas",
+      "title": "Thema's",
+      "subjects": [
+        {
+          "id": "tbd",
+          "title": "TBD",
+          "description": "",
+          "parts": [
+            {
+              "path": "inhoud/themas/tbd/nader-in-te-vullen.html",
+              "title": "Nader in te vullen",
+              "minutes": 1
+            }
+          ]
         }
       ]
     }

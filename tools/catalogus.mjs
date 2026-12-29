@@ -6,7 +6,7 @@ import { linesFor } from '../src/verzen.ts';
 import { parseFragment } from 'parse5';
 
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const reference = /^#vers\/[1-3]?[A-Za-zëü_]+_\d{1,3}(:\d{1,3}(-\d{1,3})?(,\d{1,3}(-\d{1,3})?)*)?$/;
+const reference = /^#vers\/[1-3]?[A-Za-zëü_]+_\d{1,3}(-\d{1,3}|:\d{1,3}-\d{1,3}:\d{1,3}|:\d{1,3}(-\d{1,3})?(,\d{1,3}(-\d{1,3})?)*)?$/;
 const elements = new Set('h1 h2 h3 p aside ul ol li em strong blockquote img a br pre code'.split(' '));
 const hash = data => createHash('sha256').update(data).digest('hex');
 
@@ -55,9 +55,9 @@ export function inspect(html, path) {
   return { title: titles[0], words, images, references };
 }
 
-function checkNames(list) {
+function checkNames(list, path) {
   check(Array.isArray(list) && list.length && list.every(id => typeof id === 'string' && slug.test(id))
-    && new Set(list).size === list.length, 'Controleer namen, volgorde en dubbele bestanden in index.json');
+    && new Set(list).size === list.length, 'Controleer namen, volgorde en dubbele bestanden in '+path);
 }
 
 // Angular copies public/ verbatim. Check the source before Angular adds its bundles.
@@ -74,17 +74,25 @@ export async function checkPublic(folder, assets) {
 export async function publish(folder) {
   const read = path => readFile(join(folder, path), 'utf8');
   const json = async path => JSON.parse(await read(path));
-  const index = await json('inhoud/index.json');
-  checkNames(index.onderwerpen);
-  check(Array.isArray(index.series), 'Series moeten een lijst zijn');
-  if (index.series.length) checkNames(index.series.map(s => s.id));
+  const assets = new Set();
+  async function manifest(folder, field) {
+    const path = folder+'/catalogus.json';
+    const item = await json(path);
+    checkNames(item[field], path);
+    if (folder !== 'inhoud') {
+      check(typeof item.titel === 'string' && item.titel.trim(), 'Ontbrekende titel in '+path);
+      check(item.beschrijving === undefined || typeof item.beschrijving === 'string', 'Controleer de beschrijving in '+path);
+    }
+    assets.add(path);
+    return item;
+  }
+  const index = await manifest('inhoud','themas');
   check(['HSV','EBV'].includes(index.vertaling), 'Kies HSV of EBV');
   if (index.verhuisadres) {
     const url = new URL(index.verhuisadres);
     check(url.protocol === 'https:' && !url.username && !url.password, 'Ongeldig verhuisadres');
   }
 
-  const assets = new Set(['inhoud/index.json']);
   const refs = new Set();
   async function page(path) {
     const {title, words, images, references} = inspect(await read(path), path);
@@ -96,14 +104,23 @@ export async function publish(folder) {
     for (const ref of references) refs.add(ref);
     return {path, title, minutes:Math.max(1,Math.round(words/200))};
   }
-  const topics = await Promise.all(index.onderwerpen.map(id => page('inhoud/' + id + '.html')));
-  const series = [];
-  for (const item of index.series) {
-    checkNames(item.delen);
-    check(typeof item.titel === 'string' && item.titel.trim(), 'Ontbrekende serietitel');
-    const parts = await Promise.all(item.delen.map(id => page('inhoud/' + item.id + '/' + id + '.html')));
-    check(item.beschrijving === undefined || typeof item.beschrijving === 'string', 'Controleer de beschrijving');
-    series.push({id:item.id, title:item.titel, description:item.beschrijving || '', parts});
+  const themes = [];
+  for (const id of index.themas) {
+    const folder = 'inhoud/'+id;
+    const theme = await manifest(folder,'onderwerpen');
+    const subjects = [];
+    for (const name of theme.onderwerpen) {
+      const dir = folder+'/'+name;
+      const subject = await manifest(dir,'delen');
+      const parts = await Promise.all(subject.delen.map(part => page(dir+'/'+part+'.html')));
+      subjects.push({id:name, title:subject.titel, description:subject.beschrijving || '', parts});
+    }
+    // Old topic links and reading records identify a study by its filename alone.
+    if (id === 'onderwerpen') {
+      const names = subjects.flatMap(subject => subject.parts.map(part => part.path.split('/').pop()));
+      check(new Set(names).size === names.length, 'Dubbele bestandsnaam binnen Onderwerpen');
+    }
+    themes.push({id, title:theme.titel, subjects});
   }
   const pages = await Promise.all(['introductie','over','stijlen','externe-hulpmiddelen'].map(id => page(id+'.html')));
   const bible = 'inhoud/' + index.vertaling.toLowerCase() + '.json';
@@ -117,9 +134,9 @@ export async function publish(folder) {
   }
   assets.add(bible);
   if (folder === 'public') await checkPublic(folder, assets);
-  const catalog = {topics, series, pages, bible, translation:index.vertaling, move:index.verhuisadres || ''};
+  const catalog = {themes, pages, bible, translation:index.vertaling, move:index.verhuisadres || ''};
   await writeFile(join(folder,'catalogus.json'), JSON.stringify(catalog,null,2)+'\n');
-  console.log(topics.length, 'onderwerpen,', series.length, 'serie(s),', refs.size, 'verwijzingen');
+  console.log(themes.length, 'thema’s,', refs.size, 'verwijzingen');
   if (folder === 'public') return;
 
   // Only release the generated worker after every referenced file can be read.
