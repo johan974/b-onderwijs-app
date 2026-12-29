@@ -43,6 +43,16 @@
               "path": "inhoud/onderwerpen/basis/in-christus.html",
               "title": "In Christus",
               "minutes": 4
+            },
+            {
+              "path": "inhoud/onderwerpen/basis/de-namen-van-god.html",
+              "title": "De namen van God",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/onderwerpen/basis/ontzag-voor-god.html",
+              "title": "Ontzag voor God",
+              "minutes": 4
             }
           ]
         },
@@ -95,6 +105,16 @@
               "path": "inhoud/onderwerpen/leven/leiding.html",
               "title": "Leiding van de Heilige Geest",
               "minutes": 5
+            },
+            {
+              "path": "inhoud/onderwerpen/leven/gebed.html",
+              "title": "Gebed",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/onderwerpen/leven/eindtijd.html",
+              "title": "Eindtijd - leven als christen in de eindtijd",
+              "minutes": 4
             }
           ]
         },
@@ -144,6 +164,11 @@
               "path": "inhoud/onderwerpen/discipelschap/strijd.html",
               "title": "Geestelijke strijd",
               "minutes": 5
+            },
+            {
+              "path": "inhoud/onderwerpen/discipelschap/gavengericht-dienen.html",
+              "title": "Gavengericht dienen",
+              "minutes": 4
             }
           ]
         },
@@ -155,6 +180,11 @@
             {
               "path": "inhoud/onderwerpen/diverse-onderwerpen/lijden.html",
               "title": "Lijden",
+              "minutes": 4
+            },
+            {
+              "path": "inhoud/onderwerpen/diverse-onderwerpen/israel.html",
+              "title": "Israël – Gods volk, Zijn beloften en Zijn toekomstplan",
               "minutes": 4
             }
           ]
@@ -648,14 +678,24 @@
       "title": "Artikelen",
       "subjects": [
         {
-          "id": "tbd",
-          "title": "TBD",
+          "id": "misleiding",
+          "title": "Misleiding (CVandaag 2026, JW Grievink)",
           "description": "",
           "parts": [
             {
-              "path": "inhoud/artikelen/tbd/nader-in-te-vullen.html",
-              "title": "Nader in te vullen",
-              "minutes": 1
+              "path": "inhoud/artikelen/misleiding/deel-1.html",
+              "title": "Deel 1 – Hoe misleiding de kerk van binnenuit aantast",
+              "minutes": 3
+            },
+            {
+              "path": "inhoud/artikelen/misleiding/deel-2.html",
+              "title": "Deel 2 – Wanneer het evangelie van God naar de mens verschuift",
+              "minutes": 3
+            },
+            {
+              "path": "inhoud/artikelen/misleiding/deel-3.html",
+              "title": "Deel 3 – Wanneer Gods Woord zijn gezag verliest",
+              "minutes": 4
             }
           ]
         }
