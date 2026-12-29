@@ -1,15 +1,16 @@
 import { Injectable, signal } from '@angular/core';
 
 const storeName = 'persoonlijk';
-const keys = /^(thema|grootte|onderwerpen|laatste-studie|series\/[a-z0-9-]+|(?:gelezen|positie):inhoud\/(?:[a-z0-9-]+\/)?[a-z0-9-]+\.html)$/;
+const keys = /^(thema|rubriek|grootte|onderwerpen|laatste-studie|(?:verder|series)\/[a-z0-9-]+|(?:gelezen|positie):inhoud\/(?:[a-z0-9-]+\/){0,2}[a-z0-9-]+\.html)$/;
 
 function valid(key:string, value:string) {
   if (!keys.test(key) || typeof value !== 'string') return false;
   if (key === 'thema') return value === 'dag' || value === 'nacht';
+  if (key === 'rubriek') return /^[a-z0-9-]+$/.test(value);
   if (key === 'grootte') return Number.isInteger(+value) && +value >= 16 && +value <= 30;
   if (key.startsWith('positie:')) return /^\d{1,8}$/.test(value);
   if (key.startsWith('gelezen:')) return value === 'ja';
-  return /^inhoud\/(?:[a-z0-9-]+\/)?[a-z0-9-]+\.html$/.test(value);
+  return /^inhoud\/(?:[a-z0-9-]+\/){0,2}[a-z0-9-]+\.html$/.test(value);
 }
 
 function legacyValues(prefix:string) {

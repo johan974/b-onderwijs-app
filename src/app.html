@@ -18,23 +18,33 @@
 <header>
   <div class="bar width">
     <button class="plain menu" (click)="drawer.showModal()" aria-label="Menu openen" aria-haspopup="dialog"><svg><use href="#menu"/></svg></button>
-    <a class="brand" href="#introductie" aria-label="Berea gemeente onderwijs">
-      <svg><use href="#logo"/></svg>
-      <span>Berea gemeente<small>{{preview ? 'Testversie' : 'Onderwijs'}}</small></span>
-    </a>
+    <div class="brand">
+      <button class="choose" popovertarget="themes" [attr.aria-label]="'Thema kiezen, huidig thema '+activeTheme()?.title">
+        <svg aria-hidden="true"><use href="#logo"/></svg>
+      </button>
+      <nav #themes id="themes" popover="auto" aria-label="Thema kiezen">
+        @for (item of catalog()?.themes; track item.id) {
+          <a [href]="'#'+item.id" [attr.aria-current]="activeTheme()?.id === item.id ? 'true' : null"
+             (click)="themes.hidePopover()">{{item.title}}
+            @if (activeTheme()?.id === item.id) { <svg aria-hidden="true"><use href="#gelezen"/></svg> }
+          </a>
+        }
+      </nav>
+      <a href="#introductie">Berea gemeente<small>{{activeTheme()?.title || 'Onderwerpen'}}{{preview ? ' · Test' : ''}}</small></a>
+    </div>
     <div class="actions">
       @if (study(); as current) {
-        <button class="plain mark" aria-label="Gelezen" [attr.aria-pressed]="personal.read().has(current.path)"
-          [title]="personal.read().has(current.path) ? 'Markeer als ongelezen' : 'Markeer als gelezen'"
-          (click)="personal.toggleRead(current.path)">
+        <button class="plain mark" aria-label="Gelezen" [attr.aria-pressed]="personal.read().has(key(current))"
+          [title]="personal.read().has(key(current)) ? 'Markeer als ongelezen' : 'Markeer als gelezen'"
+          (click)="personal.toggleRead(key(current))">
           <svg aria-hidden="true"><use href="#gelezen"/></svg>
         </button>
         <button class="plain" (click)="changeSize(-1)" [disabled]="size()<=16" aria-label="Tekst verkleinen">A−</button>
         <button class="plain" (click)="changeSize(1)" [disabled]="size()>=30" aria-label="Tekst vergroten">A+</button>
       }
       <button class="plain" (click)="toggleDark()" [attr.aria-label]="dark() ? 'Dagstand' : 'Nachtstand'" [title]="dark() ? 'Dagstand' : 'Nachtstand'"><svg><use [attr.href]="dark() ? '#zon' : '#maan'"/></svg></button>
-      @if (study() || series()) {
-        <a class="plain" [href]="'#'+(study() ? group() : 'series')" [attr.aria-label]="study() ? 'Terug naar de lijst' : 'Alle series'" title="Terug naar de lijst"><svg><use href="#lijst"/></svg></a>
+      @if (study()) {
+        <a class="plain" [href]="'#'+group()" aria-label="Terug naar de lijst" title="Terug naar de lijst"><svg><use href="#lijst"/></svg></a>
       } @else if (!pwa.installed()) {
         <button class="install" (click)="pwa.install(help)" aria-label="App installeren"><svg><use href="#installeer"/></svg><span>Installeren</span></button>
       }
@@ -58,34 +68,29 @@
     @if (route() === 'introductie') {
       <section class="hero">
         <div class="intro" [innerHTML]="content.html()"></div>
-        <a class="primary" [href]="last() ? '#'+link(last()!) : '#onderwerpen'">
-          {{ last() ? 'Verder lezen' : 'Naar de onderwerpen' }} <svg><use href="#pijl"/></svg>
+        <a class="primary" [href]="last() ? '#'+link(last()!) : '#'+activeTheme()?.id">
+          {{ last() ? 'Verder lezen' : 'Naar '+activeTheme()?.title }} <svg><use href="#pijl"/></svg>
         </a>
       </section>
       <h2 class="discover">Ontdek het onderwijs</h2>
       <div class="cards">
-        <a href="#onderwerpen">
-          <div class="photo path"></div>
-          <div class="cardbody">
-            <svg class="illustration"><use href="#boek"/></svg>
-            <div><h3>Onderwerpen</h3><span>{{data.topics.length}} Bijbelstudies</span></div>
-            <svg class="arrow"><use href="#pijl"/></svg>
-          </div>
-        </a>
-        <a href="#series">
-          <div class="photo hills"></div>
-          <div class="cardbody">
-            <svg class="illustration"><use href="#boeken"/></svg>
-            <div><h3>Series</h3><span>{{data.series.length}} {{data.series.length === 1 ? 'serie' : 'series'}}</span></div>
-            <svg class="arrow"><use href="#pijl"/></svg>
-          </div>
-        </a>
+        @for (item of data.themes; track item.id) {
+          <a [href]="'#'+item.id">
+            @if ($first) { <div class="photo path"></div> }
+            @if ($index === 1) { <div class="photo hills"></div> }
+            <div class="cardbody">
+              <svg class="illustration"><use [attr.href]="item.id === 'boeken' ? '#boeken' : '#boek'"/></svg>
+              <div><h3>{{item.title}}</h3></div>
+              <svg class="arrow"><use href="#pijl"/></svg>
+            </div>
+          </a>
+        }
       </div>
     } @else if (page(); as current) {
       <section class="paper">
         @if (study()) {
-          <a class="back" [href]="'#'+group()"><svg><use href="#lijst"/></svg>{{series()?.title || 'Alle onderwerpen'}}</a>
-          <div class="chapter">{{series() ? 'Deel' : 'Onderwerp'}} {{index()+1}} van {{list()?.length}}</div>
+          <a class="back" [href]="'#'+group()"><svg><use href="#lijst"/></svg>{{subject()?.title}}</a>
+          <div class="chapter">{{section()==='onderwerpen' ? 'Onderwerp' : 'Deel'}} {{index()+1}} van {{list()?.length}}</div>
         }
         <article [class.resources]="route()==='externe-hulpmiddelen'" [style.font-size.px]="size()" [innerHTML]="content.html()" (click)="read($event,bible)"></article>
         @if (route()==='over' && !personal.temporary()) {
@@ -109,47 +114,47 @@
           </nav>
         }
       </section>
-    } @else if (route()==='onderwerpen' || route()===group()) {
+    } @else if (theme() && (route()===section() || route()===group())) {
       <section class="paper listing">
-        @if (series(); as collection) {
-          <a class="back" href="#series"><svg><use href="#lijst"/></svg>Alle series</a>
-          <h1>{{collection.title}}</h1>
-          @if (collection.description) { <p>{{collection.description}}</p> }
-        } @else {
-          <h1>Onderwerpen</h1>
-          @if (last(); as saved) { <a class="continue" [href]="'#'+link(saved)">Verder lezen · {{saved.title}} →</a> }
+        <h1>{{theme()?.title}}</h1>
+        @if (last(); as saved) {
+          <a class="continue" [href]="'#'+link(saved)">Verder lezen · {{saved.title}} →</a>
         }
         <label class="search"><svg><use href="#zoek"/></svg>
-          <input type="search" aria-label="Zoek op titel" placeholder="Zoek op titel" [value]="search()" (input)="search.set($any($event.target).value)">
+          <input type="search" aria-label="Zoek op titel" placeholder="Zoek op titel" [value]="search()" (input)="filter($any($event.target).value)">
         </label>
-        @for (item of results(); track item.path) {
-          @let isRead = personal.read().has(item.path);
-          <a class="row" [href]="'#'+link(item)">
-            <svg class="study-book" viewBox="0 0 24 24" aria-hidden="true">
-              <use href="#boek"/>
-              @if (isRead && !series()) {
-                <g transform="translate(18 18)">
-                  <circle r="8" fill="var(--paper)" stroke="none"/>
-                  <use href="#gelezen" x="-7" y="-7" width="14" height="14" stroke="var(--read-green)" stroke-width="4"/>
-                </g>
-              }
-            </svg>
-            <span>{{item.title}}<small>{{item.minutes}} min lezen
-              @if (isRead) { <b class="read-label">{{series() ? '✓ Gelezen' : 'Gelezen'}}</b> }
-            </small></span>
-            <svg><use href="#pijl"/></svg>
-          </a>
+        @for (entry of results(); track entry.id) {
+          @let open = expanded() === entry.id;
+          <h2 class="subject">
+            <button [id]="'subject-'+entry.id" [attr.aria-expanded]="open" [attr.aria-controls]="'parts-'+entry.id"
+              (click)="toggleSubject(entry.id)">
+              <svg aria-hidden="true"><use href="#pijl"/></svg>
+              <span>{{entry.title}}</span>
+              <small>{{entry.parts.length}}</small>
+            </button>
+          </h2>
+          <div class="parts" [id]="'parts-'+entry.id" [hidden]="!open">
+            @if (entry.description) { <p>{{entry.description}}</p> }
+            @for (item of entry.parts; track item.path) {
+              @let isRead = personal.read().has(key(item));
+              <a class="row" [href]="'#'+link(item)">
+                <svg class="study-book" viewBox="0 0 24 24" aria-hidden="true">
+                  <use href="#boek"/>
+                  @if (isRead) {
+                    <g transform="translate(18 18)">
+                      <circle r="8" fill="var(--paper)" stroke="none"/>
+                      <use href="#gelezen" x="-7" y="-7" width="14" height="14" stroke="var(--read-green)" stroke-width="4"/>
+                    </g>
+                  }
+                </svg>
+                <span>{{item.title}}<small>{{item.minutes}} min lezen
+                  @if (isRead) { <b class="read-label">Gelezen</b> }
+                </small></span>
+                <svg><use href="#pijl"/></svg>
+              </a>
+            }
+          </div>
         } @empty { <p>Geen studie gevonden. Probeer een ander woord.</p> }
-      </section>
-    } @else if (route()==='series') {
-      <section class="paper listing">
-        <h1>Series</h1>
-        @for (item of data.series; track item.id) {
-          <a class="row" [href]="'#'+continueAt('series/'+item.id,item.parts)">
-            <svg><use href="#boeken"/></svg><span>{{item.title}}<small>{{item.parts.length}} delen · {{continueAt('series/'+item.id,item.parts)==='series/'+item.id ? 'Inhoud bekijken' : 'Verder lezen'}}</small></span>
-            <svg><use href="#pijl"/></svg>
-          </a>
-        } @empty { <p>Er zijn nog geen series.</p> }
       </section>
     } @else {
       <section class="paper"><h1>Pagina niet gevonden</h1><a href="#introductie">Terug naar Introductie</a></section>
@@ -170,7 +175,7 @@
     <div class="rowhead"><h2>Menu</h2><button class="plain" aria-label="Menu sluiten" (click)="drawer.close()"><svg><use href="#kruis"/></svg></button></div>
     @for (label of menu; track label) {
       <a [attr.aria-current]="section() === menuRoute(label) ? 'page' : null"
-        [href]="'#'+(label==='Onderwerpen' ? continueAt('onderwerpen',catalog()?.topics) : menuRoute(label))"
+        [href]="'#'+menuRoute(label)"
         (click)="openMenuLink($event,drawer)">{{label}}<svg><use href="#pijl"/></svg></a>
     }
     <button (click)="toggleDark()"><svg><use [attr.href]="dark() ? '#zon':'#maan'"/></svg>{{dark() ? 'Dagstand' : 'Nachtstand'}}</button>
