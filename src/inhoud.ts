@@ -18,6 +18,7 @@ export interface Theme {
 }
 export interface Catalog {
   revision?: string;
+  publishedAt?: string;
   themes: Theme[];
   pages: Study[];
   bible: string;

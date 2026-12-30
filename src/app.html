@@ -32,6 +32,9 @@
         }
       </nav>
       <a href="#introductie">Berea gemeente<small>{{activeTheme()?.title || 'Onderwerpen'}}{{preview ? ' · Test' : ''}}</small></a>
+      @if (review.editorSite) {
+        <button class="plain editor-star" aria-label="Redactie openen" title="Redactie" aria-haspopup="dialog" (click)="deskOpen.set(true)">★</button>
+      }
     </div>
     <div class="actions">
       @if (study(); as current) {
@@ -62,6 +65,9 @@
   </div>
 }
 <app-review #review [online]="online()" />
+@if (review.editorSite && deskOpen()) {
+  <app-redactie [online]="online()" [editor]="review.editor()" [reviewer]="review.reviewer()" (closed)="deskOpen.set(false)" />
+}
 @if (pwa.update(); as worker) {
   <div class="notice" role="status">Er staat een update klaar. <button (click)="update(worker)">Nu bijwerken <svg><use href="#installeer"/></svg></button></div>
 }
@@ -182,6 +188,26 @@
   </span>
 </footer>
 
+<dialog #info aria-labelledby="info-heading" class="app-info" (click)="($event.target===info) && info.close()">
+  <section>
+    <div class="rowhead">
+      <h2 id="info-heading">Info</h2>
+      <button class="plain" aria-label="Info sluiten" (click)="info.close()"><svg><use href="#kruis"/></svg></button>
+    </div>
+    <dl>
+      <dt>App</dt><dd>{{review.editorSite ? 'Redactie' : 'Lezer (User)'}}</dd>
+      <dt>Omgeving</dt><dd>{{preview ? 'Test' : 'Productie'}}</dd>
+      <dt>Publicatie gestart</dt>
+      <dd>@if (publicationDate()) {
+        <time [attr.datetime]="catalog()?.publishedAt">{{publicationDate()}}</time>
+      } @else { Onbekend · lokale of oudere versie }</dd>
+      @if (catalog()?.revision; as revision) {
+        <dt>Versie</dt><dd><code>{{revision.slice(0,8)}}</code></dd>
+      }
+    </dl>
+    <p>Dit is de versie die nu op dit apparaat geopend is.</p>
+  </section>
+</dialog>
 <dialog #drawer class="drawer" (click)="($event.target===drawer) && drawer.close()" aria-label="Hoofdmenu">
   <section>
     <div class="rowhead"><h2>Menu</h2><button class="plain" aria-label="Menu sluiten" (click)="drawer.close()"><svg><use href="#kruis"/></svg></button></div>
@@ -191,6 +217,10 @@
         (click)="openMenuLink($event,drawer)">{{label}}<svg><use href="#pijl"/></svg></a>
     }
     <button (click)="drawer.close();review.openList()"><svg><use href="#pen"/></svg>Mijn voorstellen ({{review.drafts().length}})</button>
+    @if (review.editorSite) {
+      <button (click)="drawer.close();deskOpen.set(true)" aria-haspopup="dialog"><span aria-hidden="true">★</span>Redactie</button>
+    }
+    <button (click)="drawer.close();info.showModal()" aria-haspopup="dialog"><span aria-hidden="true">ⓘ</span>Info</button>
     <button (click)="toggleDark()"><svg><use [attr.href]="dark() ? '#zon':'#maan'"/></svg>{{dark() ? 'Dagstand' : 'Nachtstand'}}</button>
     @if (!pwa.installed()) { <button (click)="drawer.close();pwa.install(help)"><svg><use href="#installeer"/></svg>App installeren</button> }
   </section>
