@@ -1,7 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { github, issueLink } from '../src/review.ts';
-import { parseIssue, applyIssues } from '../tools/review.mjs';
+import { parseIssue, applyIssues, previewIds } from '../tools/review.mjs';
+
+test('De preview heeft één vaste volgorde en weigert een lege of te grote selectie', () => {
+  assert.deepEqual(previewIds([{number:22},{number:3}],[]),['3','22']);
+  assert.deepEqual(previewIds([{number:3}],['feature/review-13']),['3']);
+  assert.throws(() => previewIds([],[]),/ready-for-preview/);
+  assert.throws(() => previewIds(Array.from({length:21},(_,i)=>({number:i+1})),[]),/20/);
+  assert.throws(() => previewIds([{number:'1; echo test'}],[]),/Ongeldige/);
+  assert.throws(() => previewIds([{number:3},{number:3}],[]),/dubbele/);
+});
+
+test('Een voorstel in een open review-PR blokkeert ook een deels overlappende selectie', () => {
+  assert.throws(() => previewIds([{number:3},{number:17}],['feature/review-2-3-4']),/#3/);
+});
 
 const path = 'public/inhoud/studies/geloof/deel-1.html';
 const link = '<a href="#vers/Psalm_1:1-2">Psalm 1:1-2</a>';
