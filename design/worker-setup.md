@@ -1,4 +1,18 @@
-I used a relative link that didn’t open for you. Here’s the [setup guide on your computer](<X:/***/change_workflow.md:18>). You can also open `change_workflow.md` in the project folder and scroll to **Redactiesite instellen**.
+# Set up the Cloudflare editor
+
+The same Angular app runs on GitHub Pages and Cloudflare. GitHub Pages serves the reader, including the test site. The Cloudflare address shows **★** next to the name. Anyone can open it and begin sign-in. The Worker checks who signed in before granting access.
+
+## Upgrade an existing installation for phone review
+
+1. Deploy the reviewed changes to `master`. Check that **Build review preview** is available in GitHub Actions and the production **cloudflare** job succeeded. Follow the [preview setup](automated-publication.md) if needed.
+2. In GitHub, open **Settings → Developer settings → GitHub Apps → Edit** for your existing app. Under **Permissions & events → Repository permissions**, retain **Issues → Read and write** and required metadata. Set **Actions → Read and write** and save. This allows workflow dispatch. The permission covers more than one workflow, so restrict the installation to the education repository. The Worker accepts only the review workflow on `master`.
+3. As the installation owner, approve the new permissions under **Settings → Applications → Installed GitHub Apps**. Choose the app and review the permission request. The person starting builds also needs repository write access. Keep the existing callback, client ID and secret.
+4. In **Cloudflare → Workers & Pages → your Worker → Settings → Variables and Secrets**, add a **Secret** named `REVIEWER_IDS`. Enter the numeric GitHub ID of each trusted reviewer, separated by commas. Each reviewer must already be in `EDITOR_IDS`. Save and deploy. Leave `REVIEWER_IDS` unset to disable the management screen’s protected functions. Remove an ID from it to withdraw review access.
+5. Sign out via **Mijn voorstellen** and sign in again using **★ → Aanmelden met GitHub**. Check that the open issues load. **Testversie bouwen** shows the selection. Tap **Annuleren** to check it without starting a build.
+
+[GitHub permission changes](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration) · [Workflow dispatch](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event) · [Cloudflare secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
+
+## First installation
 
 ### 1. Deploy the editor site
 
@@ -25,7 +39,7 @@ Copy the HTTPS address Wrangler prints. You’ll use it in the next two steps.
 - Set **Homepage URL** to the Worker’s HTTPS address.
 - Set **Callback URL** to that address followed by `/api/callback`.
 - Keep user token expiration enabled. Disable webhooks, device flow, and authorization during installation.
-- Give **Issues** read and write access. Keep the required metadata permission.
+- Give **Issues** read and write access. Keep the required metadata permission. For phone review, also enable **Actions → Read and write**.
 - Allow installation only on your account, then install the app only on the education repository.
 
 Copy the **Client ID** and generate a **Client secret**. Keep the secret out of chat and source files.
@@ -47,7 +61,7 @@ npx wrangler@4 secret put CLIENT_SECRET
 npx wrangler@4 secret put EDITOR_IDS
 ```
 
-Use the Worker’s HTTPS address without a trailing slash for `ORIGIN`. For `EDITOR_IDS`, enter the approved numeric IDs separated by commas.
+Use the Worker’s HTTPS address without a trailing slash for `ORIGIN`. For `EDITOR_IDS`, enter the approved numeric IDs separated by commas. For phone review, follow the reviewer setup above.
 
 ### 4. Verify publication
 
