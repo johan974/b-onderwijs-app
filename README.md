@@ -155,7 +155,7 @@ Het hulpprogramma leest de HTML-titels en de volgorde, controleert de pagina’s
 
 - Zet de inhoud van `dist/publicatie` op dezelfde locatie. Wissel bij voorkeur de hele map in één keer. Bij afzonderlijke uploads komen de bestanden voorop, gevolgd door `catalogus.json` en als laatste `sw.js`. Vermijd dubbele versies op de server.
 - Voor wijzigingen in Angular, de app-opmaak, de installatie-iconen of de offlinecode gebruik je `npm run build` en publiceer je `dist/browser`.
-- De app controleert op updates bij het starten, bij terugkeer, bij herstel van de verbinding en elk uur zolang de app zichtbaar is. Alleen een volledig gedownloade en gecontroleerde versie krijgt de knop **Nu bijwerken**. De leesplek blijft bewaard. Na het sluiten van alle vensters kan de gereedstaande versie vanzelf actief worden.
+- De app controleert op updates bij het starten, bij terugkeer, bij herstel van de verbinding en elk uur zolang de app zichtbaar is. De app controleert de bestanden uit de vorige offlineversie aan de hand van hun SHA-256-hash en haalt alleen nieuwe, gewijzigde of beschadigde bestanden op. De knop **Nu bijwerken** verschijnt zodra de hele versie gecontroleerd en lokaal opgeslagen is. De leesplek blijft bewaard. Na het sluiten van alle vensters kan de gereedstaande versie vanzelf actief worden.
 - Wacht voor de eerste offlinetest op **Offline beschikbaar**. De knop Installeren gebruikt het browserdialoogvenster waar beschikbaar. iPhone en iPad tonen uitleg voor Safari. Open de geïnstalleerde app ook eenmaal online. Als een gebruiker de sitegegevens wist, moet de app opnieuw worden geladen.
 
 ## Hosting en verhuizing
