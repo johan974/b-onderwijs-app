@@ -1,7 +1,7 @@
 import type { Catalog, Study } from './inhoud';
 
 export function studyRoute(study:Study) {
-  return study.path.slice('inhoud/'.length,-'.html'.length);
+  return study.path.replace(/^inhoud\//,'').slice(0,-'.html'.length);
 }
 
 // Keep the original reading keys independent of the new folders.

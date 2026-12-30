@@ -92,6 +92,10 @@ test('Lokale catalogi bepalen de volgorde en weigeren ongeldige of dubbele delen
   await publish(folder);
   const catalog = JSON.parse(await readFile(join(folder,'catalogus.json'),'utf8'));
   assert.deepEqual(catalog.themes.map(t => t.id),index.themas);
+  const texts = JSON.parse(await readFile(join(folder,'zoekindex.json'),'utf8'));
+  const documents = catalog.themes.flatMap(theme=>theme.subjects.flatMap(subject=>subject.parts)).concat(catalog.pages);
+  assert.equal(Object.keys(texts).length,documents.length);
+  for (const document of documents) assert.ok(texts[document.path]?.startsWith(document.title),document.path);
   for (const theme of catalog.themes) {
     const dir = join(folder,'inhoud',theme.id);
     const manifest = JSON.parse(await readFile(join(dir,'catalogus.json'),'utf8'));
