@@ -1,4 +1,5 @@
 import { issueFields, paragraphPattern, repository } from '../src/review.ts';
+import { desk, deskAccess } from './redactie.js';
 
 const sessionAge = 8 * 3600;
 const githubApi = 'https://api.github.com/';
@@ -20,16 +21,16 @@ function result(status, data = {}) {
   return Response.json(data,{status});
 }
 
-async function github(path, token, body) {
+async function github(path, token, body, method = body ? 'POST' : 'GET') {
   return fetch(githubApi+path,{
-    method:body ? 'POST' : 'GET', redirect:'manual', signal:AbortSignal.timeout(15000),
-    headers:{Authorization:'Bearer '+token, Accept:'application/vnd.github+json',
+    method, redirect:'manual', signal:AbortSignal.timeout(15000),
+    headers:{Authorization:'Bearer '+token, Accept:'application/vnd.github+json', 'X-GitHub-Api-Version':'2026-03-10',
       'Content-Type':'application/json', 'User-Agent':'Berea-review'},
     body:body && JSON.stringify(body)
   });
 }
 
-async function login(env) {
+async function login(env,returnToDesk) {
   const state = random();
   const verifier = random();
   const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
@@ -40,7 +41,7 @@ async function login(env) {
     code_challenge:challenge, code_challenge_method:'S256'
   });
   return redirect('https://github.com/login/oauth/authorize?'+query,
-    [cookie(loginName,state+'.'+verifier,600)]);
+    [cookie(loginName,state+'.'+verifier+(returnToDesk ? '.redactie' : ''),600)]);
 }
 
 function approved(env, id) {
@@ -49,7 +50,7 @@ function approved(env, id) {
 
 async function callback(env, query, cookies) {
   const clear = cookie(loginName,'',0);
-  const [state,verifier] = cookies.get(loginName)?.split('.') ?? [];
+  const [state,verifier,destination] = cookies.get(loginName)?.split('.') ?? [];
   if (!state || !verifier || state !== query.get('state') || !query.get('code')) {
     return redirect('/?login=failed',[clear]);
   }
@@ -72,7 +73,7 @@ async function callback(env, query, cookies) {
     method:'POST',body:JSON.stringify({key,token:auth.access_token,expires:Date.now()+seconds*1000})
   });
   if (!stored.ok) return result(503);
-  return redirect('/',[clear,cookie(sessionName,key,seconds)]);
+  return redirect(destination === 'redactie' ? '/?redactie' : '/',[clear,cookie(sessionName,key,seconds)]);
 }
 
 function editor(env,id) {
@@ -91,10 +92,10 @@ async function route(request,env) {
       !env.CLIENT_ID || !env.CLIENT_SECRET) return result(403);
   const cookies = readCookies(request);
   const action = request.method+' '+url.pathname;
-  if (action === 'GET /api/login') return login(env);
+  if (action === 'GET /api/login') return login(env,url.searchParams.has('redactie'));
   if (action === 'GET /api/callback') return callback(env,url.searchParams,cookies);
-  if (action !== 'GET /api/session') {
-    if (!['POST /api/logout','POST /api/issues'].includes(action) ||
+  if (!['GET /api/session','GET /api/redactie','GET /api/redactie/batch'].includes(action)) {
+    if (!['POST /api/logout','POST /api/issues','POST /api/redactie'].includes(action) ||
         request.headers.get('Origin') !== env.ORIGIN ||
         request.headers.get('Content-Type') !== 'application/json') return result(403);
   }
@@ -102,6 +103,7 @@ async function route(request,env) {
   const id = key.split('.')[0];
   if (!approved(env,id) || !/^\d+\.[a-f0-9]{64}$/.test(key)) return result(401);
   if (action === 'POST /api/issues' && Number(request.headers.get('Content-Length')) > 60000) return result(413);
+  if (action === 'POST /api/redactie' && Number(request.headers.get('Content-Length')) > 1024) return result(413);
   return editor(env,id).fetch(request);
 }
 
@@ -175,7 +177,12 @@ export class Editor {
     const session = await this.storage.get('session:'+key);
     if (!session || session.expires <= Date.now()) return result(401);
     const id = key.split('.')[0];
-    if (path === '/api/session') return result(200,{id});
+    const reviewer = deskAccess(this.env,id);
+    if (path === '/api/session') return result(200,reviewer ? {id,reviewer} : {id});
+    if (path === '/api/redactie' || path === '/api/redactie/batch') {
+      if (!reviewer) return result(403);
+      return desk(request,this.storage,(path,body,method)=>github(path,session.token,body,method));
+    }
     if (path === '/api/logout') {
       await this.storage.delete('session:'+key);
       return new Response(null,{headers:{'Set-Cookie':cookie(sessionName,'',0)}});

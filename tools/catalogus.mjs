@@ -139,6 +139,8 @@ export async function publish(folder) {
   // The stable checkout and preview can be built in the same Actions job.
   if (process.env.GITHUB_ACTIONS) {
     catalog.revision = execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+    // Ship the release time with the hashed offline version, including the stable preview checkout.
+    if (folder !== 'public') catalog.publishedAt = new Date().toISOString();
   }
   await writeFile(join(folder,'catalogus.json'), JSON.stringify(catalog,null,2)+'\n');
   console.log(themes.length, 'thema’s,', refs.size, 'verwijzingen');

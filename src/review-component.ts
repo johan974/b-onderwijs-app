@@ -63,6 +63,7 @@ function edit(html: string, value: string) {
   templateUrl:'./review.html'
 })
 export class Review {
+  static readonly editorSite = location.hostname.endsWith('.workers.dev') && location.pathname === '/';
   private readonly content = inject(Content);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('panel');
   readonly github = github;
@@ -72,8 +73,9 @@ export class Review {
   readonly value = signal('');
   readonly error = signal('');
   readonly removing = signal<Draft | null>(null);
-  readonly editorSite = location.hostname.endsWith('.workers.dev') && location.pathname === '/';
+  readonly editorSite = Review.editorSite;
   readonly editor = signal('');
+  readonly reviewer = signal(false);
   readonly sending = signal<Draft | null>(null);
   readonly status = signal('');
   readonly issueLink = issueLink;
@@ -104,8 +106,9 @@ export class Review {
     });
   }
 
-  private setEditor(id:string) {
+  private setEditor(id:string,reviewer=false) {
     this.editor.set(id);
+    this.reviewer.set(Boolean(id) && reviewer);
     try {
       if (id) sessionStorage.setItem('editor',id);
       else sessionStorage.removeItem('editor');
@@ -150,10 +153,10 @@ export class Review {
           return;
         }
         if (!response.ok) throw Error();
-        const {id} = await response.json();
+        const {id,reviewer} = await response.json();
         if (this.destroy.destroyed || version !== this.sessionVersion) return;
         if (typeof id !== 'string' || !/^[1-9]\d+$/.test(id)) throw Error();
-        this.setEditor(id);
+        this.setEditor(id,reviewer === true);
         for (const draft of this.drafts()) {
           if (this.destroy.destroyed || !this.online() || this.editor() !== id) return;
           if (!pendingFor(draft,id) || !this.drafts().includes(draft)) continue;

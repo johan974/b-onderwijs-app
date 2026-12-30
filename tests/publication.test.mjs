@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { Editor } from '../worker/index.js';
-import { repository } from '../src/review.ts';
+import { issueFields, previewLabel, repository } from '../src/review.ts';
 import { parseIssue } from '../tools/review.mjs';
 import { pendingFor, publish } from '../src/publication.ts';
 
@@ -19,7 +19,7 @@ test('Alleen expliciet ingeplande voorstellen van de aangemelde redacteur worden
   assert.equal(pendingFor({...draft,editor:undefined},''),false);
 });
 
-function setup(t, userId=42) {
+function setup(t, userId=42, api) {
   const values = new Map();
   const storage = {
     get:async k=>values.get(k), put:async (k,v)=>values.set(k,v), delete:async k=>values.delete(k),
@@ -50,18 +50,19 @@ function setup(t, userId=42) {
     }
     assert.equal(options.headers.Authorization,'Bearer private-token');
     if (url === 'https://api.github.com/user') return Response.json({id:userId});
+    if (api) return api(url,options);
     assert.equal(url,'https://api.github.com/repos/'+repository+'/issues');
     issues.push(JSON.parse(options.body));
     return new Response('{"number":123}',{status:201});
   });
-  function call(path,body,from=origin) {
+  function call(path,body,from=origin, session=cookie) {
     return worker.fetch(new Request(origin+'/api/'+path,{
-      method:body ? 'POST' : 'GET',headers:{Cookie:cookie,Origin:from,'Content-Type':'application/json'},
+      method:body ? 'POST' : 'GET',headers:{Cookie:session,Origin:from,'Content-Type':'application/json'},
       body:body && JSON.stringify(body)
     }),env);
   }
-  async function login() {
-    const start = await call('login');
+  async function login(path='login') {
+    const start = await call(path);
     const query = new URL(start.headers.get('Location')).searchParams;
     challenge = query.get('code_challenge');
     cookie = start.headers.get('Set-Cookie').split(';')[0];
@@ -72,6 +73,169 @@ function setup(t, userId=42) {
   }
   return {call,login,env,issues,storage};
 }
+
+test('Aanmelden vanaf de ster keert terug bij Redactie zonder vrije doorverwijzing',async t=>{
+  const {login,env,call} = setup(t);
+  env.REVIEWER_IDS = '42';
+  const reply = await login('login?redactie&next=https://example.org');
+  assert.equal(reply.headers.get('Location'),'/?redactie');
+  const current = await call('session');
+  assert.deepEqual(await current.json(),{id:'42',reviewer:true});
+  await call('logout',{});
+  assert.equal((await call('redactie')).status,401);
+});
+
+const proposal = {
+  ...issueFields({...draft,title:'Geloof'}),number:12,state:'open',
+  labels:[{name:'taal'}],user:{login:'auteur'}
+};
+const ready = {...proposal,labels:[{name:previewLabel}]};
+const apiRoot = 'https://api.github.com/repos/'+repository+'/';
+
+test('Een zichtbaar redactiescherm of geraden ID verleent geen beheerrechten',async t=>{
+  const {call,login,env} = setup(t);
+  const preview = {action:'preview',numbers:[12]};
+  assert.equal((await call('redactie')).status,401);
+  env.REVIEWER_IDS = '42';
+  assert.equal((await call('redactie',preview,origin,'__Host-berea=42.'+'a'.repeat(64))).status,401);
+  await login();
+  assert.deepEqual(await (await call('session')).json(),{id:'42',reviewer:true});
+  assert.equal((await call('redactie',preview,'https://andere.example')).status,403);
+  env.REVIEWER_IDS = '142';
+  for (const [path,body] of [['redactie'],['redactie/batch'],['redactie',preview],['redactie',{action:'close',number:12}]]) {
+    assert.equal((await call(path,body)).status,403);
+  }
+  assert.deepEqual(await (await call('session')).json(),{id:'42'});
+  env.REVIEWER_IDS = '42';
+  env.EDITOR_IDS = '12';
+  assert.equal((await call('redactie')).status,401);
+  assert.equal(globalThis.fetch.mock.callCount(),2);
+});
+
+test('Redactie toont open issues als tekst, met oude en nieuwe alinea, zonder pull requests of tokens',async t=>{
+  const {call,login,env} = setup(t,42,(url,options)=>{
+    const target = new URL(url);
+    assert.ok(url.startsWith(apiRoot+'issues?'));
+    assert.equal(target.searchParams.get('state'),'open');
+    assert.equal(target.searchParams.get('page'),'2');
+    assert.equal(options.method,'GET');
+    return Response.json([ready,{...proposal,number:6,pull_request:{}},
+      {...proposal,number:5,title:'Vraag',body:'<script>tekst</script>'},
+      {...proposal,number:4,state:'closed'}],{headers:{Link:'<https://example.invalid>; rel="next"'}});
+  });
+  env.REVIEWER_IDS = '12, 42';
+  await login();
+  const response = await call('redactie?page=2');
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get('Cache-Control'),'no-store');
+  const data = await response.json();
+  assert.deepEqual(data.issues.map(i=>i.number),[12,5]);
+  assert.equal(data.issues[0].ready,true);
+  assert.deepEqual(data.issues[0].change,parseIssue(proposal));
+  assert.equal(data.issues[1].description,'<script>tekst</script>');
+  assert.equal(data.more,true);
+  assert.doesNotMatch(JSON.stringify(data),/private-token|EDITOR_IDS|REVIEWER_IDS/);
+  assert.equal((await call('redactie?page=-1')).status,400);
+});
+
+test('Wijzig uitsluitend het testlabel of sluit één open issue, ook bij handmatige voorstellen',async t=>{
+  const calls = [];
+  let current = proposal;
+  const {call,login,env} = setup(t,42,(url,options)=>{
+    const path = apiRoot+'issues/12';
+    const body = options.body && JSON.parse(options.body);
+    assert.ok(url.startsWith(path));
+    if (options.method === 'GET') return Response.json(current);
+    calls.push([options.method,url,body]);
+    if (options.method === 'PATCH') return Response.json({state:'closed',number:12});
+    if (options.method === 'DELETE') return Response.json(proposal.labels);
+    return Response.json([...proposal.labels,...ready.labels]);
+  });
+  env.REVIEWER_IDS = '42';
+  await login();
+  for (const data of [{action:'close',number:'12/labels'},{action:'patch',number:12},{action:'close',number:0}]) {
+    assert.equal((await call('redactie',data)).status,400);
+  }
+  const act = action=>call('redactie',{action,number:12,label:'admin',repo:'other'});
+  current = {...proposal,pull_request:{}};
+  assert.equal((await act('close')).status,409);
+  current = {...proposal,state:'closed'};
+  assert.equal((await act('add')).status,409);
+  current = {...proposal,body:'Onvolledig'};
+  assert.equal((await act('add')).status,422);
+  current = proposal;
+  assert.equal((await act('add')).status,200);
+  current = ready;
+  assert.equal((await act('remove')).status,200);
+  assert.equal((await act('close')).status,200);
+  assert.deepEqual(calls,[
+    ['POST',apiRoot+'issues/12/labels',{labels:[previewLabel]}],
+    ['DELETE',apiRoot+'issues/12/labels/'+previewLabel,undefined],
+    ['PATCH',apiRoot+'issues/12',{state:'closed'}]
+  ]);
+});
+
+test('Alleen de bevestigde, actuele selectie start de vaste testworkflow één keer',async t=>{
+  const starts = [];
+  let queue = [ready,{...ready,number:4}];
+  const {call,login,env} = setup(t,42,(url,options)=>{
+    if (options.method === 'GET') {
+      assert.equal(new URL(url).searchParams.get('labels'),previewLabel);
+      return Response.json(queue);
+    }
+    starts.push([url,options.method,JSON.parse(options.body)]);
+    return Response.json({workflow_run_id:772});
+  });
+  env.REVIEWER_IDS = '42';
+  await login();
+  const start = numbers=>call('redactie',{action:'preview',numbers,ref:'feature/anders',workflow:'build.yml'});
+  assert.deepEqual(await (await call('redactie/batch')).json(),{numbers:[4,12]});
+  assert.equal((await start([])).status,400);
+  assert.equal((await start([4])).status,409);
+  queue = [{...ready,title:'Geen voorstel'}];
+  assert.equal((await start([12])).status,422);
+  queue = [ready];
+  assert.deepEqual(await (await start([12])).json(),{run:772});
+  assert.equal((await start([12])).status,429);
+  assert.deepEqual(starts,[[apiRoot+'actions/workflows/review.yml/dispatches','POST',
+    {ref:'master',inputs:{expected_issues:'12'}}]]);
+});
+
+test('Een onzekere workflowaanvraag wordt niet nog eens verzonden',async t=>{
+  let count = 0;
+  const {call,login,env} = setup(t,42,(_,options)=>{
+    if (options.method === 'GET') return Response.json([ready]);
+    count++;
+    throw Error('Verbinding weg');
+  });
+  env.REVIEWER_IDS = '42';
+  await login();
+  const data = {action:'preview',numbers:[12]};
+  assert.equal((await call('redactie',data)).status,503);
+  assert.equal((await call('redactie',data)).status,429);
+  assert.equal(count,1);
+});
+
+test('Geen testversie bij te veel gelabelde voorstellen of een gewijzigde selectie',async t=>{
+  const {call,login,env} = setup(t,42,(_,options)=>{
+    assert.equal(options.method,'GET');
+    return Response.json(Array.from({length:21},(_,i)=>({...ready,number:i+1})));
+  });
+  env.REVIEWER_IDS = '42';
+  await login();
+  assert.equal((await call('redactie/batch')).status,422);
+  assert.equal((await call('redactie',{action:'preview',numbers:[12]})).status,422);
+  assert.equal((await call('redactie',{action:'preview',numbers:['12']})).status,400);
+});
+
+test('Bij geweigerde GitHub-toegang blijft de servertekst privé', async t=>{
+  const {call,login,env} = setup(t,42,()=>new Response('internal failure',{status:403}));
+  env.REVIEWER_IDS = '42';
+  await login();
+  const response = await call('redactie');
+  assert.equal(response.status,403);
+  assert.doesNotMatch(await response.text(),/internal failure/);
+});
 
 test('Alleen toegelaten gebruikers met een geldige sessie en dezelfde herkomst kunnen publiceren',async t=>{
   const {call,login,env,issues} = setup(t);

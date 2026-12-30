@@ -6,17 +6,19 @@ import { readingKey, resolveRoute, startRoute, studyRoute } from './leesplek';
 import { Installation } from './installatie';
 import { ReadingData } from './leesgegevens';
 import { Review } from './review-component';
+import { Redactie } from './redactie-component';
 
 @Component({
   selector:'onderwijs-app',
   standalone:true,
-  imports:[Review],
+  imports:[Review,Redactie],
   templateUrl:'./app.html',
   host: { '[class.nacht]':'dark()' }
 })
 class App {
   readonly personal = inject(ReadingData);
   readonly reviewing = signal(false);
+  readonly deskOpen = signal(Review.editorSite && new URLSearchParams(location.search).has('redactie'));
   readonly content = inject(Content);
   readonly pwa = inject(Installation);
   private injector = inject(Injector);
@@ -24,6 +26,14 @@ class App {
   readonly menu = ['Introductie','Onderwerpen','Over','Stijlen','Externe hulpmiddelen'];
   readonly route = signal(location.hash.slice(1));
   readonly catalog = this.content.catalog;
+  readonly publicationDate = computed(() => {
+    const stamp = this.catalog()?.publishedAt;
+    if (!stamp || !Number.isFinite(Date.parse(stamp))) return '';
+    return new Intl.DateTimeFormat('nl-NL',{
+      timeZone:'Europe/Amsterdam', day:'numeric', month:'long', year:'numeric',
+      hour:'2-digit', minute:'2-digit', second:'2-digit', timeZoneName:'short'
+    }).format(new Date(stamp));
+  });
   readonly dark = signal(this.personal.get('thema') === 'nacht');
   readonly size = signal(Math.min(30,Math.max(16,Number(this.personal.get('grootte')) || 19)));
   readonly section = computed(() => this.route().split('/')[0]);
@@ -66,6 +76,7 @@ class App {
   private scrollTimer = 0;
 
   constructor() {
+    if (this.deskOpen()) history.replaceState(history.state,'',location.pathname+location.hash);
     history.scrollRestoration = 'manual';
     this.content.load();
     effect(() => {
