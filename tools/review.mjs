@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseFragment, serializeOuter } from 'parse5';
@@ -77,22 +77,59 @@ function git(...args) {
   return execFileSync('git',args,{encoding:'utf8',maxBuffer:8_000_000}).trimEnd();
 }
 
+const previewLabel = 'ready-for-preview';
+
+// Keep the full batch in a single Git ref component, even for 10-digit IDs.
+const batchLimit = 20;
+
+function validIds(ids) {
+  return ids.length > 0 && ids.every(id=>/^[1-9]\d{0,9}$/.test(id)) && new Set(ids).size === ids.length;
+}
+
+export function previewIds(issues, openBranches) {
+  const ids = issues.map(issue=>String(issue.number));
+  if (!ids.length) throw Error('Geen open issues met het label '+previewLabel+'.');
+  if (ids.length > batchLimit) throw Error('Selecteer maximaal '+batchLimit+' voorstellen per testversie.');
+  if (!validIds(ids)) {
+    throw Error('Ongeldige of dubbele issuenummers.');
+  }
+  for (const branch of openBranches) {
+    if (!/^feature\/review-\d+(-\d+)*$/.test(branch)) continue;
+    const pending = branch.slice('feature/review-'.length).split('-');
+    const overlap = ids.find(id=>pending.includes(id));
+    if (overlap) throw Error('#'+overlap+' zit al in een open PR: '+branch+'. Verwijder het label of rond de PR af.');
+  }
+  return ids.sort((a,b)=>Number(a)-Number(b));
+}
+
+function selectedIssues() {
+  const issues = execFileSync('gh',['issue','list','--repo',repository,'--state','open',
+    '--label',previewLabel,'--limit',String(batchLimit+1),'--json','number'],{encoding:'utf8'});
+  const branches = execFileSync('gh',['api','--paginate','repos/'+repository+'/pulls?state=open&base=master&per_page=100',
+    '--jq','.[] | select(.head.repo.full_name == .base.repo.full_name) | .head.ref'],{encoding:'utf8'});
+  return previewIds(JSON.parse(issues),branches.trim().split(/\r?\n/));
+}
+
 function review(args) {
   const publish = args.includes('--pr');
-  const ids = args.filter(a => a !== '--pr');
-  if (!ids.length || ids.some(id => !/^[1-9]\d{0,9}$/.test(id)) || new Set(ids).size !== ids.length) {
-    throw Error('Gebruik npm run review -- 123 124 [--pr]');
-  }
+  const selection = args.filter(a => a !== '--pr');
+  const batch = selection.length === 1 && selection[0] === '--ready-for-preview';
+  if (!batch && !validIds(selection)) throw Error('Gebruik npm run review -- 123 124 [--pr]');
   if (git('status','--porcelain','--untracked-files=no')) throw Error('Commit eerst je lokale wijzigingen.');
   const remote = git('remote','get-url','origin').replace(/\.git$/,'');
   if (![ 'https://github.com/'+repository, 'git@github.com:'+repository ].includes(remote)) {
     throw Error('Controleer origin voor ' + repository);
   }
   const groups = new Map();
+  const ids = batch ? selectedIssues() : selection;
   for (const id of ids) {
     try {
       const data = execFileSync('gh',['api','repos/'+repository+'/issues/'+id],{encoding:'utf8'});
-      const change = parseIssue(JSON.parse(data));
+      const issue = JSON.parse(data);
+      if (batch && !issue.labels.some(label=>label.name === previewLabel)) {
+        throw Error('Het label '+previewLabel+' is verwijderd. Start opnieuw.');
+      }
+      const change = parseIssue(issue);
       if (!groups.has(change.path)) groups.set(change.path,[]);
       groups.get(change.path).push({...change,number:id});
     } catch (error) {
@@ -102,6 +139,9 @@ function review(args) {
   }
   git('fetch','origin','master');
   const base = git('rev-parse','FETCH_HEAD');
+  if (batch && base !== git('rev-parse','HEAD')) {
+    throw Error('Master is gewijzigd. Start opnieuw vanaf de laatste master.');
+  }
   const read = path => execFileSync('git',['show',base+':'+path],{encoding:'utf8',maxBuffer:8_000_000});
   const index = JSON.parse(read('public/inhoud/catalogus.json'));
   if (!['HSV','EBV'].includes(index.vertaling)) throw Error('Onbekende vertaling.');
@@ -124,13 +164,20 @@ function review(args) {
   for (const [path,file] of files) {
     writeFileSync(path,file.updated);
   }
-  execFileSync(process.execPath,['tools/catalogus.mjs','public'],{stdio:'inherit'});
-  execFileSync(process.execPath,['--test','tests/*.test.mjs'],{stdio:'inherit'});
+  const env = {...process.env};
+  delete env.GH_TOKEN;
+  execFileSync(process.execPath,['tools/catalogus.mjs','public'],{stdio:'inherit',env});
+  execFileSync(process.execPath,['--test','tests/*.test.mjs'],{stdio:'inherit',env});
   git('commit','-m',title,'-m',body,'--',...files.keys());
   if (publish) {
     git('push','-u','origin',branch);
-    execFileSync('gh',['pr','create','--repo',repository,'--draft','--base','master','--head',branch,
-      '--title',title,'--body',body],{stdio:'inherit'});
+    const url = execFileSync('gh',['pr','create','--repo',repository,'--draft','--base','master','--head',branch,
+      '--title',title,'--body',body],{encoding:'utf8'}).trim();
+    console.log(url);
+    if (batch && process.env.GITHUB_OUTPUT) {
+      appendFileSync(process.env.GITHUB_OUTPUT,'sha='+git('rev-parse','HEAD')+'\n');
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY,'['+title+']('+url+') · `'+branch+'`\n');
+    }
   } else {
     console.log(`Controleer met git show HEAD. Push met git push -u origin ${branch}.\nPR naar master:\n${body}`);
   }

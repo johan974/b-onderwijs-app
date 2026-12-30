@@ -2,7 +2,7 @@
 
 An approved editor can turn a proposed correction into a **public GitHub issue** with one tap. The issue is a request for review. The published study changes only after someone reviews the proposal, updates the source and publishes the new version.
 
-This guide describes the code in [PR #19](https://github.com/johan974/b-onderwijs-app/pull/19). The [setup guide](worker-setup.md) covers deployment. The GitHub App installation, account list, Cloudflare plan and dashboard protections are separate settings managed by the owner.
+This guide describes the code in [PR #19](https://github.com/***/pull/19). The [setup guide](worker-setup.md) covers deployment. The GitHub App installation, account list, Cloudflare plan and dashboard protections are separate settings managed by the owner.
 
 ## What changed for readers and editors
 
@@ -68,7 +68,7 @@ A compromised editor device or malicious code deployed to the editor site could 
 | Editor session | The browser holds the protected session cookie. The server enforces a maximum of eight hours, shortened if GitHub reports a shorter lifetime. Expired sessions are rejected immediately and an alarm removes expired records later. |
 | Editor ID and drafts | The browser stores an optional numeric ID in `sessionStorage` and proposals in `localStorage`. Drafts include the old and new text and can include an editor ID, request ID and confirmed issue number. They remain readable in that browser profile after logout. Signing out does not erase them. |
 | Submission history | Cloudflare stores the account-specific request ID and a pending flag or confirmed issue number. The current code has no expiry for these records. It does not keep a separate server archive of proposal bodies. GitHub holds the published issues. |
-| Deployment access | Wrangler uses its own Cloudflare login on the deployment computer. Git push credentials and the desktop GitHub CLI login are separate. The GitHub Pages workflow does not use the editor’s GitHub App secret. |
+| Deployment access | The `cloudflare-production` GitHub environment holds the Cloudflare deployment API token and the account ID. The production job uses them only for a push to `master` after Pages succeeds. Local Wrangler login is separate. |
 
 **Removing access.** Update `EDITOR_IDS` in the Worker to remove an editor. This blocks subsequent protected requests once the change is active. If immediate revocation is needed, also revoke the relevant authorization in GitHub. Logout deletes the current local server session. It does not revoke the GitHub App authorization or sign out other devices. If a client secret leaks, replace it in GitHub and Cloudflare and revoke the old secret.
 
@@ -110,7 +110,7 @@ The highest-priority improvements would be rate limits for login and publication
 - [Browser API client](../src/publication.ts) sends requests and interprets results. [Issue formatting](../src/review.ts) defines the destination and the shared manual and automatic issue format.
 - [Worker](../worker/index.js) handles login, authorization, proposal validation, session storage and GitHub calls. [Wrangler configuration](../wrangler.jsonc) defines the static files, API routing and Durable Object.
 - [Publication tests](../tests/publication.test.mjs) cover account selection, session checks, origin checks, proposal validation, duplicate handling, interrupted requests and confirmed issue numbers. [Desktop review tool](../tools/review.mjs) processes selected issues separately.
-- [GitHub Pages workflow](../.github/workflows/build.yml) publishes the reader and preview. Deploy the editor separately from a reviewed build with Wrangler. Merging a pull request does not automatically update the deployed Worker or its study files.
+- [Manual review](../.github/workflows/review.yml) batches labeled proposals into a draft PR. [Build and deployment](../.github/workflows/build.yml) publishes the reader and preview. After a successful production Pages deployment it deploys the same build and Worker to Cloudflare. See [production access settings](automated-publication.md).
 
 The editor owner confirmed a real sign-in and issue creation. The code review and automated tests establish how the checked-in implementation behaves. They do not measure production attack resistance, dashboard-only protections, live token settings, or Cloudflare usage.
 
