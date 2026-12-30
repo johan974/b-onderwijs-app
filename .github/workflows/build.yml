@@ -1,6 +1,11 @@
 name: Berea gemeente bouwen
 
 on:
+  workflow_call:
+    inputs:
+      preview_sha:
+        required: true
+        type: string
   # A merged PR is a push to master, so Pages sees the ref master.
   push:
     branches: ['**']
@@ -19,11 +24,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      OUTPUT_DIR: ${{ github.ref == 'refs/heads/master' && 'dist' || 'dist2' }}
+      OUTPUT_DIR: ${{ !inputs.preview_sha && github.event_name == 'push' && github.ref == 'refs/heads/master' && 'dist' || 'dist2' }}
     steps:
       - name: Broncode ophalen
         uses: actions/checkout@v6
         with:
+          ref: ${{ inputs.preview_sha }}
           persist-credentials: false
 
       - name: Node.js installeren
@@ -39,11 +45,11 @@ jobs:
         run: npm test
 
       - name: Voorbeeldversie bouwen
-        if: github.ref != 'refs/heads/master'
+        if: env.OUTPUT_DIR == 'dist2'
         run: npm run build:preview
 
       - name: Productieversie na samenvoegen bouwen
-        if: github.ref == 'refs/heads/master'
+        if: env.OUTPUT_DIR == 'dist'
         run: npm run build
 
       - name: Publicatiebestanden bewaren
@@ -57,7 +63,7 @@ jobs:
       # One Pages artifact contains the stable app and the shared mobile preview.
       # Only the reviewed source on master may supply the root of the site.
       - name: Stabiele broncode apart ophalen voor een preview
-        if: github.ref != 'refs/heads/master'
+        if: env.OUTPUT_DIR == 'dist2'
         uses: actions/checkout@v6
         with:
           ref: master
@@ -65,7 +71,7 @@ jobs:
           persist-credentials: false
 
       - name: Stabiele versie voor de hoofdmap bouwen
-        if: github.ref != 'refs/heads/master'
+        if: env.OUTPUT_DIR == 'dist2'
         working-directory: stable
         run: |
           npm ci
@@ -99,3 +105,45 @@ jobs:
           SITE: ${{ steps.pages.outputs.page_url }}
         run: |
           echo "[Productie](${SITE%/}/) · [Testversie](${SITE%/}/test/)" >> "$GITHUB_STEP_SUMMARY"
+
+  cloudflare:
+    needs: deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && !inputs.preview_sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    environment: cloudflare-production
+    steps:
+      - name: Gecontroleerde Worker ophalen
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Dezelfde productiebuild als Pages ophalen
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: dist
+          path: dist
+
+      - name: Publicatie controleren
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$ACCOUNT_ID" || { echo "::error::Stel CLOUDFLARE_ACCOUNT_ID in bij cloudflare-production."; exit 1; }
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)
+          if [ "$current" != "$GITHUB_SHA" ]; then
+            echo "::error::Master is intussen gewijzigd. Gebruik de nieuwste run."
+            exit 1
+          fi
+          test -s dist/browser/sw.js
+          jq -e --arg sha "$GITHUB_SHA" '.revision == $sha' dist/browser/catalogus.json
+
+      - name: Redactiesite publiceren
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4.177.0'
+          command: deploy --keep-vars

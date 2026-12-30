@@ -27,11 +27,14 @@ Open op GitHub een pull request (PR) naar `master`. Bij volgende wijzigingen op 
 
 ## GitHub Actions
 
+**Vanaf een telefoon** · Selecteer open tekstvoorstellen met `ready-for-preview` en kies **Actions → Build review preview → Run workflow** op `master`.
+
 De workflow `.github/workflows/build.yml` gebruikt een standaard Linux-runner met Node.js 24. Voor beide versies draaien eerst `npm ci` en `npm test`.
 
 | Gebeurtenis | Bouwopdracht | Uitvoer op de runner | Download |
 | --- | --- | --- | --- |
 | Push naar een andere branch dan `master` | `npm run build:preview` | `dist2/browser/` | `dist2` |
+| **Build review preview** op `master` | `npm run build:preview` voor de nieuwe commit | `dist2/browser/` | `dist2` |
 | Push naar `master`, ook door een samengevoegde PR | `npm run build` | `dist/browser/` | `dist` |
 
 Goedkeuren geeft toestemming om samen te voegen. De productiebuild begint na de merge. Ook een rechtstreekse push naar `master` publiceert de productieversie, dus bescherm `master` met de regel hieronder. Een gesloten PR zonder merge publiceert niets.
