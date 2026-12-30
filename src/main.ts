@@ -1,5 +1,6 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { provideAppInitializer, Component, computed, inject, signal, HostListener, effect, afterNextRender, Injector } from '@angular/core';
+import { provideAppInitializer, Component, computed, inject, resource, signal, HostListener, effect, afterNextRender, Injector } from '@angular/core';
+import { searchDocuments } from './zoeken';
 import { linesFor } from './verzen';
 import { Content, Study } from './inhoud';
 import { readingKey, resolveRoute, startRoute, studyRoute } from './leesplek';
@@ -23,7 +24,8 @@ class App {
   readonly pwa = inject(Installation);
   private injector = inject(Injector);
   readonly preview = new URL(document.baseURI).pathname.endsWith('/test/');
-  readonly menu = ['Introductie','Onderwerpen','Over','Stijlen','Externe hulpmiddelen'];
+  readonly searchLabel = 'Zoeken in alle docs';
+  readonly menu = ['Introductie','Onderwerpen',this.searchLabel,'Over','Stijlen','Externe hulpmiddelen'];
   readonly route = signal(location.hash.slice(1));
   readonly catalog = this.content.catalog;
   readonly publicationDate = computed(() => {
@@ -37,6 +39,17 @@ class App {
   readonly dark = signal(this.personal.get('thema') === 'nacht');
   readonly size = signal(Math.min(30,Math.max(16,Number(this.personal.get('grootte')) || 19)));
   readonly section = computed(() => this.route().split('/')[0]);
+  readonly searching = computed(() => this.route() === this.menuRoute(this.searchLabel));
+  readonly query = signal('');
+  private readonly needsIndex = computed(() => this.searching() && !!this.query());
+  readonly searchIndex = resource({
+    params:() => this.needsIndex() ? this.catalog() ?? undefined : undefined,
+    loader:({params,abortSignal}) => this.content.loadSearchIndex(params,abortSignal)
+  });
+  readonly matches = computed(() => {
+    if (!this.searchIndex.hasValue()) return [];
+    return searchDocuments(this.searchIndex.value(),this.query());
+  });
   readonly theme = computed(() => this.catalog()?.themes.find(t => t.id === this.section()));
   readonly selected = signal(this.personal.get('rubriek'));
   readonly activeTheme = computed(() => this.theme() ?? this.catalog()?.themes.find(t => t.id === this.selected())
@@ -90,7 +103,7 @@ class App {
         return;
       }
       const page = this.page();
-      document.title = (page?.title ?? this.subject()?.title ?? this.theme()?.title ?? this.section()) + ' · Berea gemeente onderwijs' + (this.preview ? ' (test)' : '');
+      document.title = (page?.title ?? this.subject()?.title ?? this.theme()?.title ?? (this.searching() ? this.searchLabel : this.section())) + ' · Berea gemeente onderwijs' + (this.preview ? ' (test)' : '');
       const theme = this.theme();
       if (theme) {
         this.selected.set(theme.id);
@@ -112,6 +125,12 @@ class App {
 
   menuRoute(label: string) {
     return label.toLowerCase().replaceAll(' ', '-');
+  }
+
+  findDocuments(value:string) {
+    const term = value.trim();
+    this.query.set(term);
+    if (term && this.searchIndex.error()) this.searchIndex.reload();
   }
 
   filter(value:string) {
