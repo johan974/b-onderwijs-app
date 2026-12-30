@@ -11,7 +11,7 @@ export interface ReviewIssue {
   replacement: string;
 }
 
-export function issueLink(issue: ReviewIssue) {
+export function issueFields(issue: ReviewIssue) {
   const {path, title, line, date, revision, old, replacement} = issue;
   const file = github + '/blob/';
   const location = revision ? `[Gelezen versie](${file}${revision}/${path}#L${line}) · ` : '';
@@ -22,8 +22,13 @@ export function issueLink(issue: ReviewIssue) {
     '### Oud', '```html\n' + old + '\n```',
     '### Nieuw', '```html\n' + replacement + '\n```'
   ].join('\n\n');
+  return {title:`[ReviewIssue] ${title} · regel ${line} · ${date}`, body};
+}
+
+export function issueLink(issue: ReviewIssue) {
+  const {title,body} = issueFields(issue);
   const url = new URL(github + '/issues/new');
-  url.searchParams.set('title', `[ReviewIssue] ${title} · regel ${line} · ${date}`);
+  url.searchParams.set('title', title);
   url.searchParams.set('body', body);
   return url.href;
 }

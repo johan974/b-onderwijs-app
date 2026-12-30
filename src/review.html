@@ -10,21 +10,38 @@
       <p class="original">{{original()}}</p>
       <label for="proposal">Nieuw</label>
       <textarea #proposal id="proposal" rows="8" lang="nl" [value]="value()" (input)="value.set(proposal.value)"></textarea>
+      @if (editor()) {
+        <p>Je voorstel wordt openbaar op GitHub zodra je online bent. Je kunt het terugvinden bij Mijn voorstellen.</p>
+      } @else if (editorSite) {
+        <p>Je bewaart een lokaal concept. Meld je via Mijn voorstellen aan voor automatisch publiceren.</p>
+      }
       @if (error()) { <p role="alert">{{error()}}</p> }
       <div class="buttons editor-actions">
         <button (click)="panel.close()">Annuleren</button>
-        <button class="primary" [disabled]="!value().trim() || value()===original()" (click)="save(item)">Bewaar</button>
+        <button class="primary" [disabled]="!value().trim() || value()===original() || sending()===item" (click)="save(item)">{{editor() ? 'Bewaar en publiceer' : 'Bewaar'}}</button>
       </div>
     } @else {
       <div class="rowhead">
         <h2 id="review-heading">Mijn voorstellen</h2>
         <button class="plain" aria-label="Sluiten" (click)="panel.close()"><svg><use href="#kruis"/></svg></button>
       </div>
-      <p>Concepten staan op dit apparaat. Tik op <strong>Open GitHub-issue</strong> en verstuur het openbare voorstel op GitHub.</p>
+      @if (editorSite) {
+        @if (editor()) {
+          <p>GitHub-account {{editor()}} · Nieuwe voorstellen worden automatisch openbaar.</p>
+          <button [disabled]="!online() || sending()" (click)="logout()">Afmelden</button>
+          <button [disabled]="!online() || sending()" (click)="sync()">Opnieuw controleren</button>
+        } @else if (online()) {
+          <p>Na aanmelding verstuur je nieuwe voorstellen automatisch als openbaar GitHub-issue.</p>
+          <a class="primary" href="/api/login">Aanmelden met GitHub</a>
+        }
+        <p role="status">{{sending() ? 'Voorstel versturen…' : status()}}</p>
+      } @else {
+        <p>Concepten staan op dit apparaat. Tik op <strong>Open GitHub-issue</strong> en verstuur het openbare voorstel op GitHub.</p>
+      }
       @if (online()) {
         <a [href]="github+'/issues?q=is%3Aissue+is%3Aopen'" target="_blank" rel="noopener noreferrer">Openstaande issues bekijken ↗</a>
       } @else {
-        <p role="status">Zodra je online bent, kun je GitHub openen.</p>
+        <p role="status">Offline. Je voorstellen staan op dit apparaat.</p>
       }
       @if (error()) { <p role="alert">{{error()}}</p> }
       @for (draft of drafts(); track draft) {
@@ -33,10 +50,18 @@
           <p class="where">{{draft.date}} · regel {{draft.line}}</p>
           <p><b>Oud</b> {{text(draft.old)}}</p>
           <p><b>Nieuw</b> {{text(draft.replacement)}}</p>
-          @if (online()) {
+          @if (draft.number) {
+            <a [href]="github+'/issues/'+draft.number" target="_blank" rel="noopener noreferrer">Gepubliceerd als #{{draft.number}} ↗</a>
+          } @else if (draft.requestId) {
+            <p>Wacht op verzending via GitHub-account {{draft.editor}}.</p>
+          } @else if (editor()) {
+            <button class="primary" (click)="queue(draft)">Openbaar publiceren</button>
+          } @else if (online() && !editorSite) {
             <a class="primary" [href]="issueLink(draft)" target="_blank" rel="noopener noreferrer">Open GitHub-issue ↗</a>
           }
-          @if (removing()===draft) {
+          @if (sending()===draft) {
+            <p>Bezig met publiceren…</p>
+          } @else if (removing()===draft) {
             <p>Dit lokale concept verwijderen?</p>
             <div class="buttons">
               <button (click)="removing.set(null)">Annuleren</button>
