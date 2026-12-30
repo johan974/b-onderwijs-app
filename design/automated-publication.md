@@ -36,6 +36,10 @@ Merge the automation PR into `master` after review. GitHub displays the manual b
 
 ## Each batch
 
+On a phone, [enable reviewer access](worker-setup.md) and open **★** on the Cloudflare site. Read each proposal before tapping **Label toevoegen** or **Label verwijderen**. **Issue sluiten** asks for confirmation and closes a proposal without implementing it. **Testversie bouwen** lists all selected issue numbers, including proposals submitted manually using the reader. **Testversie starten** dispatches the same workflow as step 2 below. Follow the run link, then continue with step 3.
+
+The Worker and the workflow compare the selected numbers with the confirmation. If the set changes, refresh the list and check again. Issue text can still change, so review the final diff. For a manual run in GitHub, leave `expected_issues` blank to use the current labels.
+
 1. Review the full current text of each proposed change. GitHub issues can be edited. Add `ready-for-preview` to **1–20 open** `[ReviewIssue]` issues. The workflow checks the format and the original text again. Reviewers decide which changes are suitable.
 2. Open **Actions → Build review preview → Run workflow**, select **master**, then tap **Run workflow**. Use the GitHub website in your phone browser if the mobile app hides this button. Running a workflow requires repository write access. The run reads the label when it starts.
 3. Example: #24 and #23 produce `feature/review-23-24` and one draft PR targeting `master`. The branch contains only the study edits. The PR links the selected issues with `Closes`. The run summary contains the PR link. After the build, use the **Testversie** link in the Pages summary to open `/test/`.

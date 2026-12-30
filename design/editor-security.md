@@ -2,7 +2,7 @@
 
 An approved editor can turn a proposed correction into a **public GitHub issue** with one tap. The issue is a request for review. The published study changes only after someone reviews the proposal, updates the source and publishes the new version.
 
-This guide describes the code in [PR #19](https://github.com/***/pull/19). The [setup guide](worker-setup.md) covers deployment. The GitHub App installation, account list, Cloudflare plan and dashboard protections are separate settings managed by the owner.
+The [setup guide](worker-setup.md) covers deployment. The GitHub App installation, account list, Cloudflare plan and dashboard protections are separate settings managed by the owner.
 
 ## What changed for readers and editors
 
@@ -23,15 +23,23 @@ You correct one sentence in a paragraph and tap **Bewaar en publiceer**. The app
 
 The public issue contains the study title, date, location, a link to the current file, an optional link to the version read, and **Oud** and **Nieuw** HTML blocks. GitHub associates the issue with the authorizing user. Keep private notes and personal information out of proposals. The existing desktop review tool can read this format.
 
+## Which app am I using?
+
+The Angular app checks the host and path. A root address on `*.workers.dev` displays **★** even before sign-in. GitHub Pages displays the reader. A base path ending in `/test/` identifies the test build. **Menu → Info** shows the interface, environment, revision and start of publication for the installed build, including offline. This clock records packaging in CI, before the providers finish deployment.
+
+Anyone can inspect the browser code or change its controls. The Worker validates the session and both access lists before handling a review request. It calls a fixed repository and can dispatch only `review.yml` on `master`. GitHub checks the signed-in user's permissions and the installation permissions. The app registration's Actions write permission is broader than dispatching a single workflow. Limit installation to this repository and protect access to Worker deployments.
+
 ## What the Worker does
 
-A Cloudflare Worker is a small program running on Cloudflare. It serves the editor homepage and handles five API routes on the same address as the editor. Cloudflare also serves the static app and study files. The browser never has to store a GitHub access token to publish.
+A Cloudflare Worker is a small program running on Cloudflare. It serves the editor homepage and handles API requests on the same address as the editor. Cloudflare also serves the static app and study files. The browser never has to store a GitHub access token to publish.
 
 | Route | What it does |
 | --- | --- |
 | `GET /api/login` | Starts GitHub sign-in. Creates a random login reference and a one-time proof for this browser. |
 | `GET /api/callback` | Checks the returned login reference, exchanges GitHub’s temporary code for a user token, asks GitHub who signed in, and checks the numeric account ID against the approved list. Only approved accounts receive an editor session. |
-| `GET /api/session` | Checks the session and returns the numeric editor ID. The browser uses that ID to select the right pending proposals. |
+| `GET /api/session` | Returns the signed-in editor’s own numeric ID and, for approved reviewers, `reviewer: true`. The app uses the ID to match pending proposals. |
+| `GET /api/redactie` and `GET /api/redactie/batch` | List open issues or check the complete preview selection for a reviewer. |
+| `POST /api/redactie` | Add or remove the preview label, close an open issue, or dispatch the confirmed selection to the review workflow. |
 | `POST /api/issues` | Checks the session, account, request and study. Builds a fixed issue title and body, submits them to the configured GitHub repository and returns the issue number. |
 | `POST /api/logout` | Deletes the current server session and clears its browser cookie. |
 
@@ -51,7 +59,7 @@ These checks protect the submission process. A person still reviews the meaning,
 
 1. **Encrypted connections.** The browser connects to the editor over HTTPS. The Worker connects to GitHub over HTTPS. Cloudflare processes the proposal and GitHub receives the text for publication. These services can read the data they process.
 2. **GitHub sign-in.** The app uses the GitHub App authorization code flow. A random value called `state` ties the callback to the browser that started login. PKCE adds a second check so a copied authorization code alone is insufficient. The Worker exchanges the code on the server and obtains the actual user ID from GitHub.
-3. **Server-side access checks.** The Worker checks the numeric allowlist again on every protected request. A browser changing its displayed ID cannot grant itself access. A GitHub user token can exercise only permissions shared by the user and the GitHub App. The intended installation covers the education repository with Issues read/write and required metadata. The owner can verify the actual permissions in GitHub App settings.
+3. **Server-side access checks.** The Worker checks the numeric allowlist again on every protected request. A browser changing its displayed ID cannot grant itself access. A GitHub user token can exercise only permissions shared by the user and the GitHub App. Phone review adds Actions read/write to Issues read/write and mandatory metadata on the education repository.
 4. **Browser session.** The browser receives a session reference consisting of the account ID and a random value. The cookie uses the `__Host-` prefix, `Secure`, `HttpOnly`, `SameSite=Lax` and `Path=/`. Browser JavaScript cannot read it. The browser sends it to the editor host over HTTPS. Someone who obtains a valid session cookie can use that session, so treat it like a password.
 5. **Cross-site protection.** The frontend sends same-origin requests. The server requires the exact origin and JSON content type on publication and logout. The app restricts scripts and network connections to its own origin. Worker responses ask browsers to avoid caching API data. The offline service worker caches the published files and leaves API calls to the network.
 
@@ -63,6 +71,7 @@ A compromised editor device or malicious code deployed to the editor site could 
 | --- | --- |
 | `CLIENT_SECRET` | Generated in GitHub App settings and stored as a Cloudflare Worker secret. The Worker uses it to exchange an authorization code. Keep it out of the Angular bundle, source control, screenshots and chat. |
 | `CLIENT_ID`, `ORIGIN`, `EDITOR_IDS` | Stored as Worker secrets for configuration. The client ID identifies the GitHub App and appears in the login URL. The origin is the public site address. The approved numeric ID list controls publication. None of these three values alone authenticates an editor. |
+| `REVIEWER_IDS` | Optional Worker secret. Each issue management and preview request requires a valid session and membership in **both** lists. Neither list is sent to Angular. |
 | Login cookie | The browser holds the temporary login state and PKCE verifier in a protected cookie for up to 10 minutes. The callback clears it on a normal return. A short-lived code travels in the callback URL. Treat callback URLs as sensitive. |
 | GitHub user access token | The Worker receives it from GitHub. For an approved editor it stores the token with the session in a Cloudflare Durable Object. Cloudflare encrypts that storage at rest. The Worker can read the token while processing a request. It discards refresh tokens. |
 | Editor session | The browser holds the protected session cookie. The server enforces a maximum of eight hours, shortened if GitHub reports a shorter lifetime. Expired sessions are rejected immediately and an alarm removes expired records later. |

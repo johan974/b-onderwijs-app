@@ -3,22 +3,12 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseFragment, serializeOuter } from 'parse5';
-import { paragraphPattern, repository } from '../src/review.ts';
+import { paragraphPattern, repository, parseIssue, previewLabel, batchLimit } from '../src/review.ts';
+
 import { inspect } from './catalogus.mjs';
 import { linesFor } from '../src/verzen.ts';
 
-export function parseIssue(issue) {
-  if (issue.state !== 'open' || issue.pull_request || !issue.title?.startsWith('[ReviewIssue] ')) {
-    throw Error('Kies een open ReviewIssue.');
-  }
-  const body = (issue.body ?? '').replaceAll('\r\n','\n');
-  const path = /^Waar: `(public\/inhoud\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+\.html)`$/m.exec(body)?.[1];
-  const blocks = [...body.matchAll(/^### (Oud|Nieuw)\n\n```html\n([\s\S]*?)\n```$/gm)];
-  if (!path || blocks.length !== 2 || blocks[0][1] !== 'Oud' || blocks[1][1] !== 'Nieuw') {
-    throw Error('Controleer het pad en de blokken Oud en Nieuw.');
-  }
-  return {path, old:blocks[0][2], replacement:blocks[1][2]};
-}
+export { parseIssue };
 
 // Anyone can edit an issue body. Only accept one paragraph with its original links.
 function checkParagraph(html) {
@@ -77,11 +67,6 @@ function git(...args) {
   return execFileSync('git',args,{encoding:'utf8',maxBuffer:8_000_000}).trimEnd();
 }
 
-const previewLabel = 'ready-for-preview';
-
-// Keep the full batch in a single Git ref component, even for 10-digit IDs.
-const batchLimit = 20;
-
 function validIds(ids) {
   return ids.length > 0 && ids.every(id=>/^[1-9]\d{0,9}$/.test(id)) && new Set(ids).size === ids.length;
 }
@@ -122,6 +107,9 @@ function review(args) {
   }
   const groups = new Map();
   const ids = batch ? selectedIssues() : selection;
+  if (batch && process.env.EXPECTED_REVIEW_IDS && process.env.EXPECTED_REVIEW_IDS !== ids.join(',')) {
+    throw Error('De selectie is gewijzigd sinds de bevestiging. Controleer de labels in Redactie en start opnieuw.');
+  }
   for (const id of ids) {
     try {
       const data = execFileSync('gh',['api','repos/'+repository+'/issues/'+id],{encoding:'utf8'});

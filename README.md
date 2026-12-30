@@ -27,7 +27,7 @@ Open op GitHub een pull request (PR) naar `master`. Bij volgende wijzigingen op 
 
 ## GitHub Actions
 
-**Vanaf een telefoon** · Selecteer open tekstvoorstellen met `ready-for-preview` en kies **Actions → Build review preview → Run workflow** op `master`. De [handleiding](design/automated-publication.md) beschrijft de eenmalige machtigingen, de gedeelde testsite en de automatische publicatie van de redactiesite op Cloudflare.
+**Vanaf een telefoon** · Open **★** in de Cloudflare-app na de [eenmalige instelling voor beoordelaars](design/worker-setup.md). Kies **Label toevoegen → Testversie bouwen → Testversie starten**. Via GitHub kan het ook. Selecteer open tekstvoorstellen met `ready-for-preview` en kies **Actions → Build review preview → Run workflow** op `master`. De [handleiding](design/automated-publication.md) beschrijft de eenmalige machtigingen, de gedeelde testsite en de automatische publicatie van de redactiesite op Cloudflare.
 
 De workflow `.github/workflows/build.yml` gebruikt een standaard Linux-runner met Node.js 24. Voor beide versies draaien eerst `npm ci` en `npm test`.
 
