@@ -4,14 +4,16 @@
 2. **Verzending** · Bij verbinding verschijnt het issuenummer bij **Mijn voorstellen**. Offline blijft je voorstel op dit apparaat staan. De app verstuurt het zodra je weer online bent met de app open, of wanneer je de app opnieuw opent en met hetzelfde account bent aangemeld. Na maximaal acht uur is opnieuw aanmelden nodig. Kies bij een lokaal concept **Openbaar publiceren** om het alsnog te versturen. Controleer bij een onzekere uitkomst eerst GitHub en kies **Opnieuw controleren**. Als GitHub geen antwoord gaf, blokkeert de server een tweede verzending met hetzelfde verzoeknummer. Controleer dan de bestaande issues voordat je een nieuw voorstel maakt.
 
    **GitHub Pages** · Op de lezerssite en testsite gebruik je **Menu → Mijn voorstellen → Open GitHub-issue** en daarna **Create**. De redactiesite heeft eigen opslag. Concepten en leesposities horen bij het adres waarop je ze hebt opgeslagen.
-3. **Desktop** · Gebruik een schone checkout met Git, Node.js 24 en [GitHub CLI](https://cli.github.com/). Meld je eenmalig aan met `gh auth login`. Kies de nummers van de [open issues](https://github.com/johan974/b-onderwijs-app/issues?q=is%3Aissue+is%3Aopen) en voer in de projectmap uit:
+3. **Voorstellen bundelen** · Controleer de open issues en geef 1–20 voorstellen het label `ready-for-preview`. Open op je telefoon **Actions → Build review preview → Run workflow**, kies `master` en start de workflow. GitHub maakt één branch en één concept-PR voor de hele selectie. Open de PR in het overzicht van de run en controleer de gedeelde **Testversie** op `/test/`. Een label blijft staan tot je het verwijdert. Een open review-PR met hetzelfde voorstel blokkeert een dubbele selectie. Zie de [eenmalige instellingen en herstelstappen](design/automated-publication.md).
+
+   **Alternatief op de desktop** · Gebruik een schone checkout met Git, Node.js 24 en [GitHub CLI](https://cli.github.com/). Meld je eenmalig aan met `gh auth login`. Kies de nummers van de [open issues](https://github.com/johan974/b-onderwijs-app/issues?q=is%3Aissue+is%3Aopen) en voer in de projectmap uit:
 
    ```sh
    npm run review -- 123 124 --pr
    ```
 
    Dit maakt één branch `feature/review-123-124` vanaf `master`, controleert de inhoud en tests, commit de wijzigingen, pusht en opent één concept-PR. Laat `--pr` weg voor alleen de lokale branch en commit.
-4. **GitHub** · Controleer de verschillen, kies **Ready for review** en voeg na goedkeuring samen. GitHub sluit de gekoppelde issues bij de merge.
+4. **GitHub** · Controleer de verschillen, kies **Ready for review** en voeg na goedkeuring samen. GitHub sluit de gekoppelde issues bij de merge. Na de geslaagde productiepublicatie op GitHub Pages werkt GitHub Actions ook de redactiesite op Cloudflare bij.
 
 Voer na handmatige wijzigingen `npm run inhoud` uit om alle gekoppelde Bijbelverwijzingen te controleren tegen de gekozen lokale vertaling.
 
@@ -42,4 +44,4 @@ De redactiesite draait op een eigen [Cloudflare Worker](https://www.cloudflare.c
    Gebruik voor `ORIGIN` het HTTPS-adres zonder afsluitende slash, bijvoorbeeld `https://berea-redactie.voorbeeld.workers.dev`. Gebruik de Client ID van de GitHub App. Vul voor `EDITOR_IDS` de numerieke ID’s in, gescheiden door komma’s. Vervang die waarde om toegang in te trekken. De server controleert deze lijst bij ieder verzoek. Houd logregistratie van callback-URL’s, cookies, tokens en voorstelteksten uitgeschakeld.
 4. Controleer op de redactiesite of aanmelden lukt met een toegestaan account. Publiceer een echte tekstcorrectie en controleer het nummer en de inhoud van het issue. Controleer ook een offline wijziging bij herstel van de verbinding. Een account buiten de lijst moet worden geweigerd. Meld je af op gedeelde apparaten. Voorstellen blijven lokaal leesbaar totdat je ze daar verwijdert.
 
-Voer na een samenvoeging stap 1 opnieuw uit om de studies op de redactiesite bij te werken. Een bestaande Wrangler-aanmelding volstaat. Publiceer alleen vanaf een gecontroleerde checkout. De GitHub Pages-workflow heeft geen toegang tot de Worker of zijn geheimen.
+Voor de eerste automatische publicatie stel je de omgeving [cloudflare-production](design/automated-publication.md) in. Gebruik de handmatige Wrangler-aanmelding uit stap 1 voor de eerste installatie of een gecontroleerd herstel.

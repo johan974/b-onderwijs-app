@@ -1,0 +1,54 @@
+name: Build review preview
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+# Read the labels only once the previous manual batch has finished.
+concurrency:
+  group: ready-for-preview
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: read
+      pull-requests: write
+    outputs:
+      sha: ${{ steps.review.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.x'
+
+      - run: npm ci --ignore-scripts
+
+      - name: Gelabelde voorstellen controleren en concept-PR maken
+        id: review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          gh auth setup-git --hostname github.com
+          node tools/review.mjs --ready-for-preview --pr
+
+  # A push with GITHUB_TOKEN does not fire the push workflow. Build the exact new commit here.
+  preview:
+    needs: prepare
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/build.yml
+    with:
+      preview_sha: ${{ needs.prepare.outputs.sha }}

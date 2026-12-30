@@ -1,4 +1,4 @@
-I used a relative link that didn’t open for you. Here’s the [setup guide on your computer](<G:/projects/berea-de-maten-onderwijs/change_workflow.md:18>). You can also open `change_workflow.md` in the project folder and scroll to **Redactiesite instellen**.
+I used a relative link that didn’t open for you. Here’s the [setup guide on your computer](<X:/***/change_workflow.md:18>). You can also open `change_workflow.md` in the project folder and scroll to **Redactiesite instellen**.
 
 ### 1. Deploy the editor site
 
@@ -50,5 +50,7 @@ npx wrangler@4 secret put EDITOR_IDS
 Use the Worker’s HTTPS address without a trailing slash for `ORIGIN`. For `EDITOR_IDS`, enter the approved numeric IDs separated by commas.
 
 ### 4. Verify publication
+
+For subsequent releases, configure [automatic publication after merging to master](automated-publication.md). Wrangler login on a maintainer’s computer is needed only for initial setup or manual recovery.
 
 Open the Worker address and go to **Menu → Mijn voorstellen → Aanmelden met GitHub**. Sign in with an approved account, make a correction, and tap **Bewaar en publiceer**. This creates a **public GitHub issue**. Check **Mijn voorstellen** for the issue number and link.
