@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { indexDocuments } from './zoeken';
 
 export interface Study {
   path: string;
@@ -41,6 +42,11 @@ export class Content {
     const response = await fetch(url, { signal, redirect:'error', cache:'no-store' });
     if (!response.ok) throw Error('Bestand ontbreekt');
     return response;
+  }
+
+  async loadSearchIndex(catalog:Catalog, signal:AbortSignal) {
+    const response = await this.get('zoekindex.json',signal);
+    return indexDocuments(catalog,await response.json());
   }
 
   async load() {
