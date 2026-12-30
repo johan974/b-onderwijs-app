@@ -6,4 +6,6 @@ dist2/
 *.zip
 .verificatie/
 public/catalogus.json
+.wrangler/
+.dev.vars*
 
