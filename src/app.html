@@ -133,6 +133,43 @@
           </nav>
         }
       </section>
+    } @else if (searching()) {
+      <section class="paper listing documents">
+        <h1>{{searchLabel}}</h1>
+        <form class="search" role="search" (submit)="$event.preventDefault(); findDocuments(term.value)">
+          <input #term type="search" aria-label="Zoek in de tekst van alle documenten"
+            placeholder="Woord of zin" enterkeyhint="search" [value]="query()" maxlength="200" required>
+          <button type="submit" class="primary" [disabled]="searchIndex.isLoading()">
+            <svg aria-hidden="true"><use href="#zoek"/></svg>Zoeken
+          </button>
+        </form>
+        <p role="status">
+          @if (searchIndex.isLoading()) {
+            Documenten doorzoeken…
+          } @else if (searchIndex.error()) {
+            Laden van de zoekindex is mislukt. Tik op Zoeken om het opnieuw te proberen.
+          } @else if (query()) {
+            @switch (matches().length) {
+              @case (0) { Geen documenten gevonden voor ‘{{query()}}’. }
+              @case (1) { 1 document met ‘{{query()}}’ }
+              @default { {{matches().length}} documenten met ‘{{query()}}’ }
+            }
+          }
+        </p>
+        @if (matches().length) {
+          <ul class="hits">
+            @for (hit of matches(); track hit.document.path) {
+              <li>
+                <a [href]="'#'+link(hit.document)">
+                  @if (hit.group) { <small>{{hit.group}}</small> }
+                  <h2>{{hit.document.title}}</h2>
+                  <p>{{hit.before}}<mark>{{hit.match}}</mark>{{hit.after}}</p>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </section>
     } @else if (theme() && (route()===section() || route()===group())) {
       <section class="paper listing">
         <h1>{{theme()?.title}}</h1>

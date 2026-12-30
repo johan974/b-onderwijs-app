@@ -45,15 +45,17 @@ export function inspect(html, path) {
         check(!node.attrs.length, path + ' attributen zijn hier niet toegestaan');
       }
     }
-    const value = node.childNodes.map(visit).join(' ');
+    const value = node.childNodes.map(visit).join('');
     if (name === 'h1') titles.push(value.trim());
-    return value;
+    // Separate blocks, but preserve words and punctuation across inline markup.
+    return !name || ['a','em','strong','code'].includes(name) ? value : value+'\n';
   }
   check(html.trimStart().startsWith('<h1>'), path + ' moet beginnen met <h1>');
-  const words = visit(tree).trim().split(/\s+/).length;
+  const text = visit(tree).trim().replace(/\s+/g,' ');
+  const words = text.split(' ').length;
   check(titles.length === 1 && titles[0] && tree.childNodes.find(n => n.tagName)?.tagName === 'h1',
     path + ' moet beginnen met één h1');
-  return { title: titles[0], words, images, references };
+  return { title: titles[0], words, text, images, references };
 }
 
 function checkNames(list, path) {
@@ -63,7 +65,7 @@ function checkNames(list, path) {
 
 // Angular copies public/ verbatim. Check the source before Angular adds its bundles.
 export async function checkPublic(folder, assets) {
-  const known = new Set(['catalogus.json','app.webmanifest','inhoud/hsv.json','inhoud/ebv.json']);
+  const known = new Set(['catalogus.json','zoekindex.json','app.webmanifest','inhoud/hsv.json','inhoud/ebv.json']);
   for (const entry of await readdir(folder,{recursive:true,withFileTypes:true})) {
     const path = relative(folder,join(entry.parentPath,entry.name)).replaceAll('\\','/');
     if (entry.isDirectory()) continue;
@@ -95,8 +97,10 @@ export async function publish(folder) {
   }
 
   const refs = new Set();
+  const searchIndex = {};
   async function page(path) {
-    const {title, words, images, references} = inspect(await read(path), path);
+    const {title, words, text, images, references} = inspect(await read(path), path);
+    searchIndex[path] = text;
     assets.add(path);
     for (const image of images) {
       check((await stat(join(folder,image))).isFile(), 'Afbeelding ontbreekt: '+image);
@@ -134,6 +138,7 @@ export async function publish(folder) {
     check(lines.length && lines.every(v => v.text), index.vertaling+' onvolledig voor '+ref);
   }
   assets.add(bible);
+  assets.add('zoekindex.json');
   if (folder === 'public') await checkPublic(folder, assets);
   const catalog = {themes, pages, bible, translation:index.vertaling, move:index.verhuisadres || ''};
   // The stable checkout and preview can be built in the same Actions job.
@@ -143,6 +148,7 @@ export async function publish(folder) {
     if (folder !== 'public') catalog.publishedAt = new Date().toISOString();
   }
   await writeFile(join(folder,'catalogus.json'), JSON.stringify(catalog,null,2)+'\n');
+  await writeFile(join(folder,'zoekindex.json'), JSON.stringify(searchIndex)+'\n');
   console.log(themes.length, 'thema’s,', refs.size, 'verwijzingen');
   if (folder === 'public') return;
 
