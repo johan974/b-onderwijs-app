@@ -1,4 +1,4 @@
-<dialog #panel aria-labelledby="desk-title" (close)="closed.emit()" (click)="($event.target===panel) && panel.close()">
+<dialog #panel aria-labelledby="desk-title" (close)="closed.emit()" (click)="$event.target===panel ? panel.close() : undefined">
   <section>
     <div class="rowhead">
       <h2 id="desk-title">Redactie</h2>

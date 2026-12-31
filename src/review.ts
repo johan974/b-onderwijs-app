@@ -52,3 +52,32 @@ export function issueLink(issue: ReviewIssue) {
 }
 
 export const paragraphPattern = /<(p|li)>[\s\S]*?<\/\1>/g;
+
+// Recognise chapter numbers only after a book name (e.g. "Psalm 23", never "regel 23").
+const books = [
+  'Genesis','Exodus','Leviticus','Numeri','Deuteronomium','Jozua','Richteren','Ruth','[12] Samuel',
+  '[12] Koningen','[12] Kronieken','Ezra','Nehemia','Esther','Job','Psalm','Spreuken','Prediker',
+  'Hooglied','Jesaja','Jeremia','Klaagliederen','Ezechiël','Daniël','Hosea','Joël','Amos','Obadja',
+  'Jona','Micha','Nahum','Habakuk','Zefanja','Haggaï','Zacharia','Maleachi','Mattheüs','Markus',
+  'Lukas','Johannes','Handelingen','Romeinen','[12] Korinthe','Galaten','Efeze','Filippenzen',
+  'Kolossenzen','[12] Thessalonicenzen','[12] Timotheüs','Titus','Filemon','Hebreeën','Jakobus',
+  '[12] Petrus','[123] Johannes','Judas','Openbaring'
+];
+const passage = /\d{1,3}(?::\d{1,3}-\d{1,3}:\d{1,3}|:\d{1,3}(?:-\d{1,3})?(?:,\d{1,3}(?:-\d{1,3})?)*|-\d{1,3})?/;
+export const citationPattern = new RegExp(
+  String.raw`\b(?:${books.join('|')}) ${passage.source}(?![\d:]|[,-]\d)`, 'gu');
+
+export function verseHref(label:string) {
+  return '#vers/' + label.replaceAll(' ','_');
+}
+
+// Only exact internal links may differ. Existing abbreviated labels retain their original target.
+export function validMarkup(old:string, replacement:string) {
+  const anchor = /<a href="#vers\/[1-3]?[A-Za-zëïü_]+_[\d:,-]+">([^<>]+)<\/a>/g;
+  const tags = (html:string) => html.replace(anchor,(link,label) => {
+    if (old.includes(link)) return '';
+    if (label.match(citationPattern)?.[0] === label && link === '<a href="'+verseHref(label)+'">'+label+'</a>') return '';
+    return link;
+  }).replaceAll('<br>','').match(/<[^>]*>|</g) ?? [];
+  return JSON.stringify(tags(old)) === JSON.stringify(tags(replacement));
+}

@@ -1,6 +1,6 @@
 import { Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { Content, Study } from './inhoud';
-import { github, issueLink, paragraphPattern, ReviewIssue } from './review';
+import { citationPattern, github, issueLink, paragraphPattern, ReviewIssue, verseHref } from './review';
 import { api, Draft, pendingFor, publish } from './publication';
 
 const prefix = 'onderwijs:' + location.pathname + ':review:';
@@ -40,21 +40,47 @@ function paragraph(html: string) {
   return block;
 }
 
-// Keep the existing verse links in order. Only insert user input as text.
+// Only generate internal links. All other user input stays plain text.
 function edit(html: string, value: string) {
   const block = paragraph(html);
   const wrapper = block.children.length === 1 && block.firstElementChild?.matches('strong,em')
     && block.childNodes.length === 1 ? block.firstElementChild : block;
+  const links = new Map(Array.from(wrapper.querySelectorAll('a'),a => [a.textContent,a.getAttribute('href')!]));
   const nodes: Node[] = [];
+  function append(text: string) {
+    let offset = 0;
+    // Keep abbreviated labels such as "1 Kor 14:29" when the surrounding prose changes.
+    const matches = Array.from(text.matchAll(citationPattern),m => ({index:m.index,label:m[0]}));
+    for (const label of links.keys()) {
+      if (!label || label.match(citationPattern)?.[0] === label) continue;
+      for (let index = text.indexOf(label); index >= 0; index = text.indexOf(label,index+label.length)) {
+        if (!/[\d:-]/.test(text.charAt(index+label.length))
+            && !matches.some(m => m.index < index+label.length && m.index+m.label.length > index)) {
+          matches.push({index,label});
+        }
+      }
+    }
+    for (const {index,label} of matches.sort((a,b)=>a.index-b.index)) {
+      const link = document.createElement('a');
+      link.setAttribute('href',links.get(label) ?? verseHref(label));
+      link.textContent = label;
+      nodes.push(document.createTextNode(text.slice(offset,index)),link);
+      offset = index + label.length;
+    }
+    nodes.push(document.createTextNode(text.slice(offset)));
+  }
   let rest = value;
   for (const child of Array.from(wrapper.children)) {
+    if (child.matches('a')) continue;
     const label = child.textContent ?? '';
     const index = rest.indexOf(label);
     if (!label || index < 0) return '';
-    nodes.push(document.createTextNode(rest.slice(0,index)),child);
+    append(rest.slice(0,index));
+    nodes.push(child);
     rest = rest.slice(index+label.length);
   }
-  wrapper.replaceChildren(...nodes,document.createTextNode(rest));
+  append(rest);
+  wrapper.replaceChildren(...nodes);
   return block.outerHTML.replaceAll('\n','<br>');
 }
 
@@ -224,7 +250,7 @@ export class Review {
   save(item: Draft) {
     const replacement = edit(item.old,this.value());
     if (!replacement) {
-      this.error.set('Laat Bijbelverwijzingen en opgemaakte woorden in dezelfde volgorde staan.');
+      this.error.set('Laat de opgemaakte woorden in dezelfde volgorde staan.');
       return;
     }
     this.queue({...item,replacement});

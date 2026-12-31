@@ -14,7 +14,8 @@ export function linesFor(ref: string, bible: Record<string,string>) {
       if (from < 1 || to < from || to > 200) return [];
       for (let verse = from; verse <= to; verse++) {
         const n = chapter + ':' + verse;
-        passage.push({ n, text: bible[book + ' ' + n] });
+        const text = bible[book + ' ' + n];
+        if (start || verse === 1 || text) passage.push({ n, text });
       }
     }
     return passage;
@@ -30,7 +31,10 @@ export function linesFor(ref: string, bible: Record<string,string>) {
     }
   } else {
     const last = chapterEnd(chapter, bible);
-    for (let i = 1; i <= last; i++) numbers.add(i);
+    // Chapter links require verse 1 and can also show other locally available verses.
+    for (let i = 1; i <= last; i++) {
+      if (i === 1 || bible[chapter + ':' + i]) numbers.add(i);
+    }
   }
   return [...numbers].sort((a,b) => a-b).map(n => ({ n, text: bible[chapter + ':' + n] }));
 }

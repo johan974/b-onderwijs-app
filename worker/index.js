@@ -1,4 +1,4 @@
-import { issueFields, paragraphPattern, repository } from '../src/review.ts';
+import { issueFields, paragraphPattern, repository, validMarkup } from '../src/review.ts';
 import { desk, deskAccess } from './redactie.js';
 
 const sessionAge = 8 * 3600;
@@ -143,8 +143,7 @@ async function proposal(env, data) {
   const source = await page.text();
   const matches = Array.from(source.matchAll(paragraphPattern)).filter(m=>m[0] === old);
   if (matches.length !== 1 || source.slice(0,matches[0].index).split('\n').length !== line) return null;
-  const markup = html => html.replaceAll('<br>','').match(/<[^>]*>|</g) ?? [];
-  if (JSON.stringify(markup(old)) !== JSON.stringify(markup(replacement))
+  if (!validMarkup(old,replacement)
     || !replacement.startsWith(old.slice(0,old.indexOf('>')+1))
     || !replacement.endsWith('</'+matches[0][1]+'>')) return null;
   return issueFields({title:study.title,path,line,date,revision,old,replacement});
