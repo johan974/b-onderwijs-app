@@ -17,10 +17,12 @@ export function parseIssue(issue: {state:string; pull_request?:unknown; title?:s
   if (!path || !studyPath.test(path.slice('public/'.length)) || blocks.length !== 2 || blocks[0][1] !== 'Oud' || blocks[1][1] !== 'Nieuw') {
     throw Error('Controleer het pad en de blokken Oud en Nieuw.');
   }
-  return {path, old:blocks[0][2], replacement:blocks[1][2]};
+  const change = {path, old:blocks[0][2], replacement:blocks[1][2]};
+  return body.startsWith('Bewerking: HTML\n\n') ? {...change,html:true} : change;
 }
 
 export interface ReviewIssue {
+  html?: boolean;
   path: string;
   title: string;
   line: number;
@@ -35,9 +37,11 @@ export function issueFields(issue: ReviewIssue) {
   const file = github + '/blob/';
   const location = revision ? `[Gelezen versie](${file}${revision}/${path}#L${line}) · ` : '';
   const body = [
+    ...(issue.html ? ['Bewerking: HTML'] : []),
     'Datum: ' + date,
     'Waar: `' + path + '`',
     location + '[Huidig bestand](' + file + 'master/' + path + '#L' + line + ')',
+    ...(replacement === '' ? ['Voorstel om dit '+(old.startsWith('<li>') ? 'lijstitem' : 'tekstblok')+' te verwijderen.'] : []),
     '### Oud', '```html\n' + old + '\n```',
     '### Nieuw', '```html\n' + replacement + '\n```'
   ].join('\n\n');
@@ -53,6 +57,15 @@ export function issueLink(issue: ReviewIssue) {
 }
 
 export const paragraphPattern = /<(p|li)>[\s\S]*?<\/\1>/g;
+
+export function emptyBlock(value:string, old:string) {
+  const input = value.trim();
+  if (!input) return true;
+  const tag = old.startsWith('<p>') ? 'p' : 'li';
+  return input.startsWith('<'+tag+'>') && input.endsWith('</'+tag+'>')
+    && !input.slice(tag.length+2,-tag.length-3)
+      .replace(/<\/?(?:strong|em)>|<br>|&nbsp;|<a href="#vers\/[^"<>]+"><\/a>/g,'').trim();
+}
 
 // Recognise chapter numbers only after a book name (e.g. "Psalm 23", never "regel 23").
 const books = [
@@ -87,13 +100,37 @@ export function verseHref(label:string) {
   return '#vers/' + fullName.replaceAll(' ','_') + '_' + label.slice(split+1);
 }
 
-// Only exact internal links may differ. Existing abbreviated labels retain their original target.
-export function validMarkup(old:string, replacement:string) {
+// A selection always refers to one source block. HTML proposals may add siblings of that type.
+export function validMarkup(old:string, replacement:string, html = false) {
+  if (!old || old.match(paragraphPattern)?.[0] !== old || /`{3}/.test(replacement)) return false;
+  if (replacement === '') return true;
+  const blocks = replacement.match(paragraphPattern) ?? [];
+  if (!blocks.length || (!html && blocks.length !== 1)
+    || replacement.replace(paragraphPattern,'').trim()) return false;
+  const tag = old.startsWith('<p>') ? 'p' : 'li';
+  return blocks.every(block => block.startsWith('<'+tag+'>') && !/[\r\n]/.test(block)
+    && validInline(old,block.slice(tag.length+2,-tag.length-3),html));
+}
+
+// Check the source before a browser can silently repair malformed tags.
+function validInline(old:string, inner:string, html:boolean) {
   const anchor = /<a href="#vers\/[1-3]?[A-Za-zëïü_]+_[\d:,-]+">([^<>]+)<\/a>/g;
-  const tags = (html:string) => html.replace(anchor,(link,label) => {
-    if (old.includes(link)) return '';
-    if (label.match(citationPattern)?.[0] === label && link === '<a href="'+verseHref(label)+'">'+label+'</a>') return '';
+  const content = inner.replace(anchor,(link,label) => {
+    if (old.includes(link)) return label;
+    if (label.match(citationPattern)?.[0] === label && link === '<a href="'+verseHref(label)+'">'+label+'</a>') return label;
     return link;
-  }).replaceAll('<br>','').match(/<[^>]*>|</g) ?? [];
-  return JSON.stringify(tags(old)) === JSON.stringify(tags(replacement));
+  });
+  const tags = content.match(/<[^<>]*>|</g) ?? [];
+  if (!html) {
+    const emphasis = old.match(/<\/?(?:strong|em)>/g) ?? [];
+    if (tags.filter(tag => tag !== '<br>').join('') !== emphasis.join('')) return false;
+  }
+  const closing: string[] = [];
+  for (const token of tags) {
+    if (token === '<br>') continue;
+    if (token === '<strong>') closing.push('</strong>');
+    else if (token === '<em>') closing.push('</em>');
+    else if (token !== closing.pop()) return false;
+  }
+  return !closing.length && !!content.replace(/<[^>]*>/g,'').trim();
 }

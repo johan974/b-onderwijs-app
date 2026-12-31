@@ -9,6 +9,7 @@ h4,label {display:block;margin:14px 0 6px;font-weight:600}
 textarea {width:100%;padding:12px;border:1px solid var(--muted);border-radius:8px;
   background:var(--canvas);font:16px/1.5 "Segoe UI",sans-serif;color:inherit;resize:vertical}
 textarea:focus-visible {outline:3px solid var(--gold)}
+.source-code {font-family:Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .buttons {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .buttons button {min-height:44px;font-weight:600}
 .editor-actions {position:sticky;bottom:0;background:var(--paper);padding:8px 0}

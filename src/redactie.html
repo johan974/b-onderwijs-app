@@ -59,7 +59,7 @@
               <details>
                 <summary>Wijziging bekijken</summary>
                 <p><b>Oud</b> {{change.old}}</p>
-                <p><b>Nieuw</b> {{change.replacement}}</p>
+                <p><b>Nieuw</b> {{change.replacement || 'Dit blok verwijderen'}}</p>
               </details>
             } @else {
               <p>Het formaat van dit issue is niet geschikt voor de testversie.</p>

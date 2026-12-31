@@ -39,7 +39,11 @@
     <div class="actions">
       @if (study(); as current) {
         <button class="plain mark" aria-label="Wijziging voorstellen" title="Wijziging voorstellen"
-          [attr.aria-pressed]="reviewing()" (click)="toggleReview()"><svg><use href="#pen"/></svg></button>
+          [attr.aria-pressed]="reviewing()==='text'" (click)="toggleReview('text')"><svg><use href="#pen"/></svg></button>
+        <button class="plain mark html-pen" aria-label="HTML-wijziging voorstellen" title="HTML-wijziging voorstellen"
+          [attr.aria-pressed]="reviewing()==='html'" (click)="toggleReview('html')">
+          <svg aria-hidden="true"><use href="#pen"/></svg>
+        </button>
         <button class="plain mark" aria-label="Gelezen" [attr.aria-pressed]="personal.read().has(key(current))"
           [title]="personal.read().has(key(current)) ? 'Markeer als ongelezen' : 'Markeer als gelezen'"
           (click)="personal.toggleRead(key(current))">
@@ -59,9 +63,9 @@
 </header>
 @if (reviewing()) {
   <div class="notice review-bar">
-    <span>Tik op een alinea.</span>
+    <span>{{reviewing()==='html' ? 'HTML · Kies een alinea of lijstitem.' : 'Kies een alinea of lijstitem.'}}</span>
     <button (click)="review.openList()">Mijn voorstellen ({{review.drafts().length}})</button>
-    <button (click)="toggleReview()">Klaar</button>
+    <button (click)="toggleReview(null)">Klaar</button>
   </div>
 }
 <app-review #review [online]="online()" />
