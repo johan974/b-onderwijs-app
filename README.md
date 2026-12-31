@@ -128,7 +128,19 @@ Eén keuze in **public/inhoud/catalogus.json** bepaalt de vertaling voor de hele
 "vertaling": "HSV"
 ```
 
-De actieve bron is `public/inhoud/hsv.json`. Gebruik één sleutel per vers, bijvoorbeeld `"Johannes 17:3"`. Vul in JSON de volledige bijbehorende tekst in. Voor een nieuw gedeelte voeg je alleen de ontbrekende verzen toe. Voor een heel hoofdstuk moeten alle verzen van dat hoofdstuk in het bestand staan. De lezer toont maximaal twintig verzen tegelijk.
+De actieve bron is `public/inhoud/hsv.json`. Gebruik één sleutel per vers, bijvoorbeeld `"Johannes 17:3"`. Bij een hoofdstuklink zoals Psalm 139 volstaat vers 1. De lezer toont ook de overige lokaal beschikbare verzen in dat hoofdstuk, maximaal twintig tegelijk. Een reeks zoals 1 Korinthe 12–14 vereist vers 1 van elk hoofdstuk. Bij expliciete versnummers is de hele aangegeven passage vereist.
+
+### Ontbrekende HSV-verzen via GitHub aanvullen
+
+Bij een push controleert GitHub Actions de gekoppelde verzen in nieuwe en gewijzigde HTML-bestanden. Op een werkbranch vergelijkt de workflow met het vertakkingspunt van `master`. Op `master` vergelijkt hij met de vorige versie. De build gebruikt de aanvullingen meteen en opent bij wijzigingen een PR met alleen `public/inhoud/hsv.json`. Voeg die PR samen in de gekozen branch om de aanvulling te bewaren. Bij voorstellen uit Redactie staan de verzen al in de concept-PR met de studiewijzigingen.
+
+Voor een controle van alle studies kun je de workflow ook handmatig starten.
+
+1. Kies **Actions → Ontbrekende HSV-verzen aanvullen → Run workflow**. Kies de branch met de nieuwe verwijzingen en start de workflow. De workflow moet eerst op de standaardbranch staan. Schakel voor het openen van de PR bij **Settings → Actions → General → Workflow permissions** de optie **Allow GitHub Actions to create and approve pull requests** in.
+2. De workflow leest de koppelingen uit de catalogus, haalt de ontbrekende teksten uit de officiële HSV-leesomgeving en controleert de inhoud en de tests. Bij een ongeldige verwijzing of een fout in de bron stopt de run. Corrigeer een ongeldige link in de HTML en start opnieuw.
+3. Open de PR via het overzicht van de run, controleer de toegevoegde verzen en voeg de PR samen in de gekozen branch. Alleen `public/inhoud/hsv.json` komt in de PR. Bij een complete selectie meldt het overzicht dat alle verzen aanwezig zijn.
+
+Gebruik lokaal `npm run hsv -- --changed` voor de gewijzigde en nieuwe studies sinds de laatste commit, of `npm run hsv` voor alle studies. Voer daarna `npm run inhoud` en `npm test` uit. De gewone lokale build controleert de selectie offline.
 
 | Getoonde verwijzing | href in HTML |
 | --- | --- |

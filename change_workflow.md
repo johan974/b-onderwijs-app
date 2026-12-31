@@ -1,5 +1,7 @@
 # Tekstwijzigingen verzamelen
 
+Schrijf nieuwe en gewijzigde verwijzingen voluit, bijvoorbeeld `1 Korinthe 14:3` en `Openbaring 19:10`. Je kunt een verwijzing ook verwijderen. De editor maakt de koppelingen automatisch. Controleer in de concept-PR zowel de gewijzigde verwijzingen als de toegevoegde HSV-verzen.
+
 1. **Redactiesite** · Open het eigen adres op `workers.dev` en kies **Menu → Mijn voorstellen → Aanmelden met GitHub**. Tik in een studie op het potlood, dan op een alinea. Bewerk **Nieuw** en tik op **Bewaar en publiceer**. Hiermee geef je toestemming om de oude en nieuwe tekst als openbaar issue onder je GitHub-account te plaatsen.
 2. **Verzending** · Bij verbinding verschijnt het issuenummer bij **Mijn voorstellen**. Offline blijft je voorstel op dit apparaat staan. De app verstuurt het zodra je weer online bent met de app open, of wanneer je de app opnieuw opent en met hetzelfde account bent aangemeld. Na maximaal acht uur is opnieuw aanmelden nodig. Kies bij een lokaal concept **Openbaar publiceren** om het alsnog te versturen. Controleer bij een onzekere uitkomst eerst GitHub en kies **Opnieuw controleren**. Als GitHub geen antwoord gaf, blokkeert de server een tweede verzending met hetzelfde verzoeknummer. Controleer dan de bestaande issues voordat je een nieuw voorstel maakt.
 

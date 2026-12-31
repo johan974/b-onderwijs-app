@@ -9,7 +9,8 @@
       <h4>Oud</h4>
       <p class="original">{{original()}}</p>
       <label for="proposal">Nieuw</label>
-      <textarea #proposal id="proposal" rows="8" lang="nl" [value]="value()" (input)="value.set(proposal.value)"></textarea>
+      <textarea #proposal id="proposal" rows="8" lang="nl" aria-describedby="verse-help" [value]="value()" (input)="value.set(proposal.value); error.set('')"></textarea>
+      <p id="verse-help">Je kunt verwijzingen toevoegen, wijzigen of weghalen. Schrijf de boeknaam voluit, bijvoorbeeld 1 Korinthe 14:3 of Openbaring 19:10.</p>
       @if (editor()) {
         <p>Je voorstel wordt openbaar op GitHub zodra je online bent. Je kunt het terugvinden bij Mijn voorstellen.</p>
       } @else if (editorSite) {

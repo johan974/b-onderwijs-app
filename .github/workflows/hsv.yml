@@ -1,0 +1,66 @@
+name: Ontbrekende HSV-verzen aanvullen
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  aanvullen:
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: github.event_name == 'push'
+        with:
+          name: hsv
+          path: aanvulling
+
+      - name: Gecontroleerde HSV-versie overnemen
+        if: github.event_name == 'push'
+        run: cp aanvulling/hsv.json public/inhoud/hsv.json
+
+      - uses: actions/setup-node@v6
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          node-version: '24.x'
+
+      - run: npm ci --ignore-scripts
+        if: github.event_name == 'workflow_dispatch'
+
+      - name: Ontbrekende verzen ophalen en inhoud controleren
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          npm run hsv
+          npm run inhoud
+          npm test
+
+      - name: Aanvullingen ter beoordeling aanbieden
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file=public/inhoud/hsv.json
+          test -s "$file" && test ! -L "$file"
+          if git diff --quiet -- "$file"; then
+            echo "Alle benodigde HSV-verzen zijn aanwezig." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="feature/hsv-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -m "Ontbrekende HSV-verzen aanvullen" -- "$file"
+          gh auth setup-git --hostname github.com
+          git push origin "HEAD:refs/heads/$branch"
+          url=$(gh pr create --base "$GITHUB_REF_NAME" --head "$branch" \
+            --title "Ontbrekende HSV-verzen aanvullen" \
+            --body "Controleer de toegevoegde versteksten aan de hand van https://herzienestatenvertaling.nl/teksten voordat je samenvoegt.")
+          echo "[Controleer de HSV-aanvullingen]($url)" >> "$GITHUB_STEP_SUMMARY"
