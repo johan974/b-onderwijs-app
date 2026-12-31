@@ -58,7 +58,7 @@ The Worker and the workflow compare the selected numbers with the confirmation. 
 
 ## How the workflows connect
 
-The [manual workflow](../.github/workflows/review.yml) runs the existing [review tool](../tools/review.mjs) with the repository’s temporary `GITHUB_TOKEN`. Its automated branch push does not start the usual push workflow. Instead it calls the [Pages build](../.github/workflows/build.yml) explicitly with the new commit SHA and read access to code. The preview uses a separate checkout of `master` for the root and the proposed commit for `/test/`. A shared deployment queue serializes Pages updates.
+The [manual workflow](../.github/workflows/review.yml) runs the existing [review tool](../tools/review.mjs) with the repository’s temporary `GITHUB_TOKEN`. Its automated branch push does not start the usual push workflow. Instead it calls the [Pages build](../.github/workflows/pages.yml) explicitly with the new commit SHA and read access to code. Only the [push workflow](../.github/workflows/build.yml) can request an automatic HSV pull request. The preview uses a separate checkout of `master` for the root and the proposed commit for `/test/`. A shared deployment queue serializes Pages updates.
 
 For a real push to `master`, a separate runner downloads the production artifact from the same run and checks the commit against GitHub and the built catalog. Only the Cloudflare deployment step receives the deployment token. The production environment restriction prevents access from feature branches. No proposal text is put in a shell command or workflow expression.
 
