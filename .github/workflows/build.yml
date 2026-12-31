@@ -1,153 +1,31 @@
 name: Berea gemeente bouwen
 
 on:
-  workflow_call:
-    inputs:
-      preview_sha:
-        required: true
-        type: string
-  # A merged PR is a push to master, so Pages sees the ref master.
   push:
     branches: ['**']
 
-permissions:
-  contents: read
-
-# Pages replaces the full site. Keep a single publish in progress.
-concurrency:
-  group: onderwijs-pages
-  queue: max
+permissions: {}
 
 jobs:
-  build:
-    if: ${{ !github.event.deleted }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    outputs:
-      hsv: ${{ steps.verses.outputs.changed }}
-    env:
-      OUTPUT_DIR: ${{ !inputs.preview_sha && github.event_name == 'push' && github.ref == 'refs/heads/master' && 'dist' || 'dist2' }}
-    steps:
-      - name: Broncode ophalen
-        uses: actions/checkout@v6
-        with:
-          ref: ${{ inputs.preview_sha }}
-          fetch-depth: 0
-          persist-credentials: false
+  pages:
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
 
-      - name: Node.js installeren
-        uses: actions/setup-node@v6
-        with:
-          node-version: '24.x'
-          cache: npm
-
-      - name: Afhankelijkheden installeren
-        run: npm ci
-
-      - name: Bijbelverwijzingen in gewijzigde studies aanvullen
-        id: verses
-        if: github.event_name == 'push' && !inputs.preview_sha
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          if [[ "$GITHUB_REF" != refs/heads/master ]]; then
-            BEFORE=$(git merge-base HEAD origin/master || echo '')
-          fi
-          if [[ -n "$BEFORE" ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            npm run hsv -- --changed "$BEFORE"
-          else
-            npm run hsv
-          fi
-          if ! git diff --quiet -- public/inhoud/hsv.json; then
-            echo 'changed=true' >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Tests uitvoeren
-        run: npm test
-
-      - name: HSV-aanvullingen voor de pull request bewaren
-        if: steps.verses.outputs.changed == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: hsv
-          path: public/inhoud/hsv.json
-          if-no-files-found: error
-          retention-days: 1
-
-      - name: Voorbeeldversie bouwen
-        if: env.OUTPUT_DIR == 'dist2'
-        run: npm run build:preview
-
-      - name: Productieversie na samenvoegen bouwen
-        if: env.OUTPUT_DIR == 'dist'
-        run: npm run build
-
-      - name: Publicatiebestanden bewaren
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ env.OUTPUT_DIR }}
-          path: ${{ env.OUTPUT_DIR }}/
-          if-no-files-found: error
-          retention-days: 7
-
-      # One Pages artifact contains the stable app and the shared mobile preview.
-      # Only the reviewed source on master may supply the root of the site.
-      - name: Stabiele broncode apart ophalen voor een preview
-        if: env.OUTPUT_DIR == 'dist2'
-        uses: actions/checkout@v6
-        with:
-          ref: master
-          path: stable
-          persist-credentials: false
-
-      - name: Stabiele versie voor de hoofdmap bouwen
-        if: env.OUTPUT_DIR == 'dist2'
-        working-directory: stable
-        run: |
-          npm ci
-          npm run inhoud || npm run hsv
-          npm run build
-
-      - name: Productie en mobiele testversie samenstellen
-        run: node tools/pages.mjs
-
-      - name: Pages-bestanden inpakken
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
-
+  # Only push builds can request a pull request for missing verses.
   hsv:
-    needs: build
-    if: needs.build.outputs.hsv == 'true'
+    needs: pages
+    if: ${{ !cancelled() && needs.pages.outputs.hsv == 'true' }}
     permissions:
       contents: write
       pull-requests: write
     uses: ./.github/workflows/hsv.yml
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
-    steps:
-      - name: Publiceren op GitHub Pages
-        id: pages
-        uses: actions/deploy-pages@v4
-
-      - name: Links voor mobiel tonen
-        env:
-          SITE: ${{ steps.pages.outputs.page_url }}
-        run: |
-          echo "[Productie](${SITE%/}/) · [Testversie](${SITE%/}/test/)" >> "$GITHUB_STEP_SUMMARY"
-
   cloudflare:
-    needs: deploy
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && !inputs.preview_sha
+    needs: pages
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

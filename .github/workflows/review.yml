@@ -55,6 +55,6 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    uses: ./.github/workflows/build.yml
+    uses: ./.github/workflows/pages.yml
     with:
       preview_sha: ${{ needs.prepare.outputs.sha }}
