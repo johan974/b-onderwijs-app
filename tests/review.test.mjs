@@ -42,6 +42,9 @@ test('Het vooraf ingevulde issue bewaart de bronversie, datum en beide HTML-blok
   assert.throws(() => parseIssue({...data,state:'closed'}));
   assert.throws(() => parseIssue({...data,pull_request:{}}));
   assert.throws(() => parseIssue({...data,body:data.body.replace(path,'public/inhoud/../test.html')}));
+  const book = 'public/inhoud/bijbelboeken/01-genesis.html';
+  assert.equal(parseIssue({...data,body:data.body.replace(path,book)}).path,book);
+  assert.throws(() => parseIssue({...data,body:data.body.replace(path,'public/inhoud/studies/test.html')}));
 });
 
 test('Meerdere voorstellen wijzigen uitsluitend hun eigen alinea en behouden de Bijbelkoppelingen', async () => {

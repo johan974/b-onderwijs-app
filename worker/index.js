@@ -1,4 +1,4 @@
-import { issueFields, paragraphPattern, repository, validMarkup } from '../src/review.ts';
+import { issueFields, paragraphPattern, repository, studyPath, validMarkup } from '../src/review.ts';
 import { desk, deskAccess } from './redactie.js';
 
 const sessionAge = 8 * 3600;
@@ -129,7 +129,7 @@ export default {
 // Build the issue from the deployed study. The browser supplies only the edit and its location.
 async function proposal(env, data) {
   const {path,line,old,replacement,date,revision} = data;
-  if (typeof path !== 'string' || !/^public\/inhoud\/(?:[a-z0-9-]+\/){2}[a-z0-9-]+\.html$/.test(path)
+  if (typeof path !== 'string' || !path.startsWith('public/') || !studyPath.test(path.slice('public/'.length))
     || !Number.isSafeInteger(line) || line < 1 || typeof old !== 'string' || typeof replacement !== 'string'
     || old === replacement || typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)
     || typeof revision !== 'string' || (revision && !/^[a-f0-9]{40}$/.test(revision))

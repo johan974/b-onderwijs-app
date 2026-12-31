@@ -87,7 +87,7 @@ Voor een lokale test van de echte PWA met de meegeleverde Node-installatie en Py
 Werk in **public/inhoud**. Bewaar HTML en JSON als UTF-8. In de app staat onder **Stijlen** een voorbeeld van de opmaak.
 
 1. Pas voor een correctie alleen het betreffende HTML-bestand aan. Houd de bestandsnaam gelijk om de leesplek en bladwijzers te bewaren.
-2. Elke map heeft een eigen `catalogus.json`. De volgorde in `themas` bepaalt het keuzemenu onder het boeklogo. In elke themamap bepaalt `onderwerpen` de volgorde van de uitklapbare groepen. In elke groepsmap bepaalt `delen` de volgorde van de HTML-bestanden.
+2. Elke map heeft een eigen `catalogus.json`. De volgorde in `themas` bepaalt het keuzemenu onder het boeklogo. In een themamap bepaalt `onderwerpen` de volgorde van de uitklapbare groepen. In elke groepsmap bepaalt `delen` de volgorde van de HTML-bestanden. Bij Bijbelboeken staan de HTML-bestanden direct in `public/inhoud/bijbelboeken/` en bepaalt `delen` in die map de boekvolgorde.
 3. Voeg bijvoorbeeld `gebed.html` toe in `public/inhoud/onderwerpen/basis/` en zet `"gebed"` op de gewenste plaats in `delen` in dezelfde map. Gebruik kleine letters, cijfers en verbindingsstreepjes. Gebruik binnen Onderwerpen unieke bestandsnamen, ook tussen groepen.
 4. Verplaats een deel door het HTML-bestand te verplaatsen en de twee lokale lijsten aan te passen. Voor een nieuw boek voeg je bijvoorbeeld `"gebedsleven"` toe aan `onderwerpen` in `boeken/catalogus.json`. Maak de map `boeken/gebedsleven/` met `begin.html`, `luisteren.html` en deze `catalogus.json`.
 
