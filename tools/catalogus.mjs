@@ -7,7 +7,7 @@ import { linesFor } from '../src/verzen.ts';
 import { parseFragment } from 'parse5';
 
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const reference = /^#vers\/[1-3]?[A-Za-zëü_]+_\d{1,3}(-\d{1,3}|:\d{1,3}-\d{1,3}:\d{1,3}|:\d{1,3}(-\d{1,3})?(,\d{1,3}(-\d{1,3})?)*)?$/;
+const reference = /^#vers\/[1-3]?[A-Za-zëïü_]+_\d{1,3}(-\d{1,3}|:\d{1,3}-\d{1,3}:\d{1,3}|:\d{1,3}(-\d{1,3})?(,\d{1,3}(-\d{1,3})?)*)?$/;
 const elements = new Set('h1 h2 h3 p aside ul ol li em strong blockquote img a br pre code'.split(' '));
 const hash = data => createHash('sha256').update(data).digest('hex');
 
@@ -74,7 +74,7 @@ export async function checkPublic(folder, assets) {
   }
 }
 
-export async function publish(folder) {
+export async function readCatalog(folder, changed) {
   const read = path => readFile(join(folder, path), 'utf8');
   const json = async path => JSON.parse(await read(path));
   const assets = new Set();
@@ -99,6 +99,7 @@ export async function publish(folder) {
   const refs = new Set();
   const searchIndex = {};
   async function page(path) {
+    if (changed && !changed.has(path)) return {path};
     const {title, words, text, images, references} = inspect(await read(path), path);
     searchIndex[path] = text;
     assets.add(path);
@@ -128,10 +129,15 @@ export async function publish(folder) {
     themes.push({id, title:theme.titel, subjects});
   }
   const pages = await Promise.all(['introductie','over','stijlen','externe-hulpmiddelen'].map(id => page(id+'.html')));
+  return {index, themes, pages, refs, assets, searchIndex};
+}
+
+export async function publish(folder) {
+  const {index, themes, pages, refs, assets, searchIndex} = await readCatalog(folder);
   const bible = 'inhoud/' + index.vertaling.toLowerCase() + '.json';
-  const verses = await json(bible);
+  const verses = JSON.parse(await readFile(join(folder,bible),'utf8'));
   check(verses && typeof verses === 'object' && !Array.isArray(verses) &&
-    Object.entries(verses).every(([key, value]) => /^[1-3]?[ A-Za-zëü]+ \d+:\d+$/.test(key)
+    Object.entries(verses).every(([key, value]) => /^[1-3]?[ A-Za-zëïü]+ \d+:\d+$/.test(key)
     && typeof value === 'string' && value.trim()), 'Controleer de versteksten in ' + bible);
   for (const ref of refs) {
     const lines = linesFor(ref, verses);
