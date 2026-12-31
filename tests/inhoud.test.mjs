@@ -58,6 +58,10 @@ test('Iedere gepubliceerde studie en Bijbelverwijzing is lokaal leesbaar', async
   for (const theme of index.themas) {
     const folder = 'inhoud/'+theme;
     const manifest = await data(folder+'/catalogus.json');
+    if (theme === 'bijbelboeken') {
+      for (const part of manifest.delen) files.push(folder+'/'+part+'.html');
+      continue;
+    }
     for (const subject of manifest.onderwerpen) {
       const dir = folder+'/'+subject;
       const item = await data(dir+'/catalogus.json');
@@ -99,6 +103,15 @@ test('Lokale catalogi bepalen de volgorde en weigeren ongeldige of dubbele delen
   for (const theme of catalog.themes) {
     const dir = join(folder,'inhoud',theme.id);
     const manifest = JSON.parse(await readFile(join(dir,'catalogus.json'),'utf8'));
+    if (theme.id === 'bijbelboeken') {
+      assert.equal(theme.subjects.length,66);
+      assert.deepEqual(theme.subjects.map(s => s.id),manifest.delen);
+      for (const subject of theme.subjects) {
+        assert.deepEqual(subject.parts.map(p => p.path),['inhoud/bijbelboeken/'+subject.id+'.html']);
+        assert.equal(subject.title,subject.parts[0].title);
+      }
+      continue;
+    }
     assert.deepEqual(theme.subjects.map(s => s.id),manifest.onderwerpen);
     for (const subject of theme.subjects) {
       const item = JSON.parse(await readFile(join(dir,subject.id,'catalogus.json'),'utf8'));

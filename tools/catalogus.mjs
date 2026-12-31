@@ -113,9 +113,15 @@ export async function readCatalog(folder, changed) {
   const themes = [];
   for (const id of index.themas) {
     const folder = 'inhoud/'+id;
-    const theme = await manifest(folder,'onderwerpen');
+    const direct = id === 'bijbelboeken';
+    const theme = await manifest(folder,direct ? 'delen' : 'onderwerpen');
     const subjects = [];
-    for (const name of theme.onderwerpen) {
+    for (const name of direct ? theme.delen : theme.onderwerpen) {
+      if (direct) {
+        const book = await page(folder+'/'+name+'.html');
+        subjects.push({id:name, title:book.title, description:'', parts:[book]});
+        continue;
+      }
       const dir = folder+'/'+name;
       const subject = await manifest(dir,'delen');
       const parts = await Promise.all(subject.delen.map(part => page(dir+'/'+part+'.html')));

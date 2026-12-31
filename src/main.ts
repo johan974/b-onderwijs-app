@@ -140,7 +140,8 @@ class App {
   }
 
   singleBook(subject?: Subject) {
-    return this.section() === 'boeken' && subject?.parts.length === 1 && subject.parts[0].title === subject.title;
+    return (this.section() === 'boeken' || this.section() === 'bijbelboeken')
+      && subject?.parts.length === 1 && subject.parts[0].title === subject.title;
   }
 
   toggleSubject(id:string) {
