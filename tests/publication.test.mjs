@@ -272,6 +272,15 @@ test('De redactiesite accepteert een nieuwe interne verslink en weigert een misl
   assert.equal(parseIssue({state:'open',...issues[0]}).replacement,replacement);
 });
 
+test('De redactiesite bewaart een afkorting in het issue en controleert het volledige boek in de link',async t=>{
+  const {call,login,issues} = setup(t);
+  await login();
+  const replacement = '<p>Lees <a href="#vers/Openbaring_19:10">Op 19:10</a>.</p>';
+  assert.equal((await call('issues',{...draft,replacement:replacement.replace('Openbaring','Johannes')})).status,422);
+  assert.equal((await call('issues',{...draft,replacement})).status,201);
+  assert.equal(parseIssue({state:'open',...issues[0]}).replacement,replacement);
+});
+
 test('Een voorstel wordt één keer aangemaakt met de vertrouwde titel en het bestaande formaat',async t=>{
   const {call,login,issues} = setup(t);
   await login();
