@@ -1,0 +1,162 @@
+<mxfile host="Electron" modified="2026-12-31T19:23:35.693Z" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/23.1.5 Chrome/120.0.6099.109 Electron/28.1.0 Safari/537.36" etag="eXVv_VERj1EwRXHAvA_W" version="23.1.5" type="device">
+  <diagram name="Pagina-1" id="mySNvKNP-GsJ3HmnmdcZ">
+    <mxGraphModel dx="1237" dy="1045" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="vovEgceQBzjt8oJlAlxk-47" value="&lt;span style=&quot;background-color: initial;&quot;&gt;&lt;b&gt;&amp;nbsp;Github Actions&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;/b&gt;&lt;br&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;" vertex="1" parent="1">
+          <mxGeometry x="765" y="386" width="130" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-44" value="&lt;span style=&quot;background-color: initial;&quot;&gt;&lt;b&gt;&amp;nbsp;Github Actions&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;/b&gt;&lt;br&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;" vertex="1" parent="1">
+          <mxGeometry x="570" y="440" width="130" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-43" value="&lt;span style=&quot;background-color: initial;&quot;&gt;&lt;b&gt;&amp;nbsp;Cloudflare worker&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;/b&gt;&lt;br&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;fillColor=#e1d5e7;strokeColor=#9673a6;align=left;" vertex="1" parent="1">
+          <mxGeometry x="570" y="299" width="130" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-42" value="&lt;span style=&quot;background-color: initial;&quot;&gt;&lt;b&gt;&amp;nbsp;Cloudflare page&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;/b&gt;&lt;br&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;fillColor=#d5e8d4;strokeColor=#82b366;align=left;" vertex="1" parent="1">
+          <mxGeometry x="220" y="354" width="320" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-41" value="&lt;span style=&quot;background-color: initial;&quot;&gt;&lt;b&gt;Github Pages&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;br&gt;&lt;/b&gt;&lt;br&gt;&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;" vertex="1" parent="1">
+          <mxGeometry x="220" y="140" width="320" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="vovEgceQBzjt8oJlAlxk-1" target="vovEgceQBzjt8oJlAlxk-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-1" value="Gebruiker" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" parent="1">
+          <mxGeometry x="140" y="180" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="vovEgceQBzjt8oJlAlxk-2" target="vovEgceQBzjt8oJlAlxk-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-15" value="wizigen" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" connectable="0" parent="vovEgceQBzjt8oJlAlxk-5">
+          <mxGeometry x="-0.0857" y="3" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-2" value="StudieApp&amp;nbsp;&lt;br&gt;(lezen)" style="rounded=1;whiteSpace=wrap;html=1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" parent="1">
+          <mxGeometry x="240" y="185" width="100" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-4" value="StudieApp&amp;nbsp;&lt;br&gt;(wijzigen)" style="rounded=1;whiteSpace=wrap;html=1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" parent="1">
+          <mxGeometry x="410" y="185" width="100" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-6" value="Github Issues" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" parent="1">
+          <mxGeometry x="730" y="230" width="60" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-7" value="" style="endArrow=classic;html=1;rounded=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="vovEgceQBzjt8oJlAlxk-4" target="vovEgceQBzjt8oJlAlxk-6">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="560" y="560" as="sourcePoint" />
+            <mxPoint x="610" y="510" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-22" value="handmatige&amp;nbsp;&lt;br&gt;creatie" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" connectable="0" parent="vovEgceQBzjt8oJlAlxk-7">
+          <mxGeometry x="-0.0583" y="-4" relative="1" as="geometry">
+            <mxPoint x="1" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="vovEgceQBzjt8oJlAlxk-9" target="vovEgceQBzjt8oJlAlxk-11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-9" value="Redacteur" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" parent="1">
+          <mxGeometry x="140" y="400" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="vovEgceQBzjt8oJlAlxk-11" target="vovEgceQBzjt8oJlAlxk-12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-16" value="wijzigen" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" connectable="0" parent="vovEgceQBzjt8oJlAlxk-10">
+          <mxGeometry x="-0.0857" y="3" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-11" value="StudieApp&amp;nbsp;&lt;br&gt;(lezen)" style="rounded=1;whiteSpace=wrap;html=1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" parent="1">
+          <mxGeometry x="240" y="405" width="100" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-12" value="StudieApp&amp;nbsp;&lt;br&gt;(wijzigen)" style="rounded=1;whiteSpace=wrap;html=1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" parent="1">
+          <mxGeometry x="410" y="405" width="100" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-13" value="Github Issue&lt;br&gt;(worker)" style="rounded=1;whiteSpace=wrap;html=1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" parent="1">
+          <mxGeometry x="585" y="330" width="100" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-19" value="Make test&lt;br&gt;(Github action&lt;br&gt;- build &amp;amp; deploy)" style="rounded=1;whiteSpace=wrap;html=1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" parent="1">
+          <mxGeometry x="585" y="480" width="100" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-20" value="App: start &lt;br&gt;bouw&amp;nbsp;test" style="endArrow=classic;html=1;rounded=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="vovEgceQBzjt8oJlAlxk-12" target="vovEgceQBzjt8oJlAlxk-19">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="560" y="560" as="sourcePoint" />
+            <mxPoint x="610" y="510" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-23" value="" style="endArrow=classic;html=1;rounded=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;exitX=1;exitY=0.25;exitDx=0;exitDy=0;" edge="1" parent="1" source="vovEgceQBzjt8oJlAlxk-12" target="vovEgceQBzjt8oJlAlxk-13">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="560" y="560" as="sourcePoint" />
+            <mxPoint x="610" y="510" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-25" value="bewaren" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" connectable="0" parent="vovEgceQBzjt8oJlAlxk-23">
+          <mxGeometry x="0.0212" y="2" relative="1" as="geometry">
+            <mxPoint x="-1" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-24" value="" style="endArrow=classic;html=1;rounded=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;entryX=0.145;entryY=1;entryDx=0;entryDy=-4.35;entryPerimeter=0;exitX=1;exitY=0.25;exitDx=0;exitDy=0;" edge="1" parent="1" source="vovEgceQBzjt8oJlAlxk-13" target="vovEgceQBzjt8oJlAlxk-6">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="640" y="350" as="sourcePoint" />
+            <mxPoint x="570" y="385" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-29" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="vovEgceQBzjt8oJlAlxk-26" target="vovEgceQBzjt8oJlAlxk-27">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-26" value="Actor" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" parent="1">
+          <mxGeometry x="1070" y="414" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-36" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="vovEgceQBzjt8oJlAlxk-27" target="vovEgceQBzjt8oJlAlxk-32">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-27" value="Feature PR merge" style="rounded=1;whiteSpace=wrap;html=1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" parent="1">
+          <mxGeometry x="930" y="419" width="100" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-30" value="Gebruiker app&lt;br&gt;(Github Pages)" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" parent="1">
+          <mxGeometry x="710" y="550" width="110" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-31" value="Redactie app&lt;br&gt;(Cloudflare)" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.05;darkOpacity2=0.1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" parent="1">
+          <mxGeometry x="850" y="550" width="110" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-32" value="Make prod&lt;br&gt;(Github action&lt;br&gt;- build &amp;amp; deploy)" style="rounded=1;whiteSpace=wrap;html=1;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" parent="1">
+          <mxGeometry x="780" y="419" width="100" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-33" value="" style="endArrow=classic;html=1;rounded=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;entryX=0.273;entryY=-0.033;entryDx=0;entryDy=0;entryPerimeter=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" edge="1" parent="1" source="vovEgceQBzjt8oJlAlxk-19" target="vovEgceQBzjt8oJlAlxk-30">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="560" y="560" as="sourcePoint" />
+            <mxPoint x="610" y="510" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-37" value="build &amp;amp; &lt;br&gt;deploy" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" connectable="0" parent="vovEgceQBzjt8oJlAlxk-33">
+          <mxGeometry x="-0.1186" y="1" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-34" value="" style="endArrow=classic;html=1;rounded=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;entryX=0.591;entryY=-0.017;entryDx=0;entryDy=0;entryPerimeter=0;exitX=0.25;exitY=1;exitDx=0;exitDy=0;" edge="1" parent="1" source="vovEgceQBzjt8oJlAlxk-32" target="vovEgceQBzjt8oJlAlxk-30">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="695" y="515" as="sourcePoint" />
+            <mxPoint x="750" y="558" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-38" value="build &amp;amp;&lt;br&gt;deploy" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" connectable="0" parent="vovEgceQBzjt8oJlAlxk-34">
+          <mxGeometry x="-0.1916" y="-1" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-35" value="" style="endArrow=classic;html=1;rounded=0;sketch=1;hachureGap=4;jiggle=2;curveFitting=1;entryX=0;entryY=0;entryDx=45;entryDy=0;entryPerimeter=0;exitX=0.61;exitY=1.04;exitDx=0;exitDy=0;exitPerimeter=0;" edge="1" parent="1" source="vovEgceQBzjt8oJlAlxk-32" target="vovEgceQBzjt8oJlAlxk-31">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="815" y="479" as="sourcePoint" />
+            <mxPoint x="785" y="559" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="vovEgceQBzjt8oJlAlxk-39" value="deploy" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];sketch=1;hachureGap=4;jiggle=2;curveFitting=1;" vertex="1" connectable="0" parent="vovEgceQBzjt8oJlAlxk-35">
+          <mxGeometry x="-0.0659" y="3" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
