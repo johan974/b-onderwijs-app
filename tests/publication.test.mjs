@@ -263,6 +263,15 @@ test('Een onbekend GitHub-account krijgt geen sessie',async t=>{
   assert.equal((await call('session')).status,401);
 });
 
+test('De redactiesite accepteert een nieuwe interne verslink en weigert een misleidend doel',async t=>{
+  const {call,login,issues} = setup(t);
+  await login();
+  const replacement = '<p>Lees <a href="#vers/1_Korinthe_14:3">1 Korinthe 14:3</a>.</p>';
+  assert.equal((await call('issues',{...draft,replacement:replacement.replace('14:3','14:29')})).status,422);
+  assert.equal((await call('issues',{...draft,replacement})).status,201);
+  assert.equal(parseIssue({state:'open',...issues[0]}).replacement,replacement);
+});
+
 test('Een voorstel wordt één keer aangemaakt met de vertrouwde titel en het bestaande formaat',async t=>{
   const {call,login,issues} = setup(t);
   await login();

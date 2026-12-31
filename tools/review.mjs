@@ -2,26 +2,23 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseFragment, serializeOuter } from 'parse5';
-import { paragraphPattern, repository, parseIssue, previewLabel, batchLimit } from '../src/review.ts';
+import { parseFragment } from 'parse5';
+import { paragraphPattern, repository, parseIssue, previewLabel, batchLimit, validMarkup } from '../src/review.ts';
 
 import { inspect } from './catalogus.mjs';
-import { linesFor } from '../src/verzen.ts';
 
 export { parseIssue };
 
-// Anyone can edit an issue body. Only accept one paragraph with its original links.
+// Anyone can edit an issue body. Only accept one paragraph or list item.
 function checkParagraph(html) {
   const block = Array.from(html.matchAll(paragraphPattern));
   if (block.length !== 1 || block[0][0] !== html) throw Error('Verwacht één alinea of lijstitem.');
   const tree = parseFragment(html);
-  const links = [];
   let plain = '';
   function visit(node) {
     if (node.nodeName === '#text') {
       plain += node.value;
     } else if (node.tagName === 'a') {
-      links.push(serializeOuter(node));
       plain += ' ';
     } else {
       if (!['p','li','br','strong','em'].includes(node.tagName) || node.attrs.length) throw Error('Ongeldige opmaak.');
@@ -30,10 +27,10 @@ function checkParagraph(html) {
   }
   if (tree.childNodes.length !== 1) throw Error('Verwacht één alinea.');
   visit(tree.childNodes[0]);
-  return {tag:block[0][1],links,plain};
+  return plain;
 }
 
-export function applyIssues(source, changes, bible) {
+export function applyIssues(source, changes) {
   const blocks = Array.from(source.matchAll(paragraphPattern));
   const edits = new Map();
   for (const {number,old,replacement} of changes) {
@@ -43,12 +40,12 @@ export function applyIssues(source, changes, bible) {
     }
     const before = checkParagraph(old);
     const after = checkParagraph(replacement);
-    if (before.tag !== after.tag || JSON.stringify(before.links) !== JSON.stringify(after.links)) {
+    if (!validMarkup(old,replacement)) {
       throw Error(`#${number}: controleer de opmaak en Bijbelkoppelingen.`);
     }
-    const citations = /\b(?:[1-3] )?[A-Z][a-zëü]+ \d+:\d+(?:-\d+)?/gu;
-    const existing = before.plain.match(citations) ?? [];
-    for (const ref of after.plain.match(citations) ?? []) {
+    const citations = /\b(?:[1-3] )?[A-Z][a-zëïü]+ \d+:\d+(?:-\d+)?/gu;
+    const existing = before.match(citations) ?? [];
+    for (const ref of after.match(citations) ?? []) {
       const index = existing.indexOf(ref);
       if (index >= 0) existing.splice(index,1);
       else throw Error(`#${number}: voeg een Bijbelkoppeling toe voor ${ref}.`);
@@ -56,10 +53,8 @@ export function applyIssues(source, changes, bible) {
     edits.set(old,replacement);
   }
   const result = source.replace(paragraphPattern, original => edits.get(original) ?? original);
-  for (const ref of inspect(result,changes[0].path).references) {
-    const lines = linesFor(ref,bible);
-    if (!lines.length || lines.some(v => !v.text)) throw Error('Ontbrekende Bijbeltekst: ' + ref);
-  }
+  // Validate the HTML before fetching verses. The catalog checks coverage after import.
+  inspect(result,changes[0].path);
   return result;
 }
 
@@ -133,11 +128,10 @@ function review(args) {
   const read = path => execFileSync('git',['show',base+':'+path],{encoding:'utf8',maxBuffer:8_000_000});
   const index = JSON.parse(read('public/inhoud/catalogus.json'));
   if (!['HSV','EBV'].includes(index.vertaling)) throw Error('Onbekende vertaling.');
-  const bible = JSON.parse(read('public/inhoud/'+index.vertaling.toLowerCase()+'.json'));
   const files = new Map();
   for (const [path,changes] of groups) {
     const source = read(path).replaceAll('\r\n','\n');
-    files.set(path,{source,updated:applyIssues(source,changes,bible)});
+    files.set(path,{source,updated:applyIssues(source,changes)});
   }
 
   const branch = 'feature/review-'+ids.join('-');
@@ -154,9 +148,14 @@ function review(args) {
   }
   const env = {...process.env};
   delete env.GH_TOKEN;
+  const paths = [...files.keys()];
+  if (index.vertaling === 'HSV') {
+    execFileSync(process.execPath,['tools/hsv.mjs','--changed'],{stdio:'inherit',env});
+    paths.push('public/inhoud/hsv.json');
+  }
   execFileSync(process.execPath,['tools/catalogus.mjs','public'],{stdio:'inherit',env});
   execFileSync(process.execPath,['--test','tests/*.test.mjs'],{stdio:'inherit',env});
-  git('commit','-m',title,'-m',body,'--',...files.keys());
+  git('commit','-m',title,'-m',body,'--',...paths);
   if (publish) {
     git('push','-u','origin',branch);
     const url = execFileSync('gh',['pr','create','--repo',repository,'--draft','--base','master','--head',branch,
