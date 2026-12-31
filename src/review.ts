@@ -63,12 +63,27 @@ const books = [
   'Kolossenzen','[12] Thessalonicenzen','[12] Timotheüs','Titus','Filemon','Hebreeën','Jakobus',
   '[12] Petrus','[123] Johannes','Judas','Openbaring'
 ];
+// Require a verse for abbreviations so "Op 1 januari" stays plain text.
+const abbreviations = new Map([
+  ['Ps','Psalm'], ['Jes','Jesaja'], ['Matt','Mattheüs'], ['Luk','Lukas'], ['Lu','Lukas'],
+  ['Joh','Johannes'], ['Hand','Handelingen'], ['Rom','Romeinen'], ['Ro','Romeinen'],
+  ['1 Kor','1 Korinthe'], ['2 Kor','2 Korinthe'], ['1 Cor','1 Korinthe'], ['2 Cor','2 Korinthe'],
+  ['Gal','Galaten'], ['Ef','Efeze'], ['Fil','Filippenzen'], ['Kol','Kolossenzen'], ['Col','Kolossenzen'],
+  ['1 Thes','1 Thessalonicenzen'], ['2 Thes','2 Thessalonicenzen'],
+  ['1 Tim','1 Timotheüs'], ['2 Tim','2 Timotheüs'], ['Heb','Hebreeën'], ['Jak','Jakobus'],
+  ['1 Petr','1 Petrus'], ['2 Petr','2 Petrus'], ['1 Joh','1 Johannes'], ['2 Joh','2 Johannes'],
+  ['3 Joh','3 Johannes'], ['Op','Openbaring']
+]);
+const shortBooks = [...abbreviations.keys()].join('|');
 const passage = /\d{1,3}(?::\d{1,3}-\d{1,3}:\d{1,3}|:\d{1,3}(?:-\d{1,3})?(?:,\d{1,3}(?:-\d{1,3})?)*|-\d{1,3})?/;
 export const citationPattern = new RegExp(
-  String.raw`\b(?:${books.join('|')}) ${passage.source}(?![\d:]|[,-]\d)`, 'gu');
+  String.raw`\b(?:${books.join('|')}|(?:${shortBooks})\.?(?= \d{1,3}:)) ${passage.source}(?![\d:]|[,-]\d)`, 'gu');
 
 export function verseHref(label:string) {
-  return '#vers/' + label.replaceAll(' ','_');
+  const split = label.lastIndexOf(' ');
+  const book = label.slice(0,split);
+  const fullName = abbreviations.get(book.replace(/\.$/,'')) ?? book;
+  return '#vers/' + fullName.replaceAll(' ','_') + '_' + label.slice(split+1);
 }
 
 // Only exact internal links may differ. Existing abbreviated labels retain their original target.

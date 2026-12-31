@@ -69,6 +69,28 @@ test('Redactie kan verzen toevoegen, vervangen en verwijderen', () => {
   }
 });
 
+test('Voorstel #41 behoudt de korte tekst en koppelt de verzen aan de volledige HSV-boeknamen', () => {
+  const existing = '<a href="#vers/1_Korinthe_14:29">1 Kor 14:29</a>';
+  const old = '<li>Profetie. '+existing+'.</li>';
+  const text = 'Profetie (1 Kor 14:3; Op 19:10). Lees 1 Kor 14:24-25 en toets (1 Kor 14:29; 1 Thes 5:20-21).';
+  const html = '<li>'+text.replace(citationPattern,ref=>'<a href="'+verseHref(ref)+'">'+ref+'</a>')+'</li>';
+  assert.ok(html.includes(existing));
+  assert.ok(html.includes('<a href="#vers/Openbaring_19:10">Op 19:10</a>'));
+  const updated = applyIssues(source.replace('<li>Vraag</li>',old),[{path,old,replacement:html,number:41}]);
+  assert.deepEqual(inspect(updated,path).references,[
+    'Psalm 1:1-2','1 Korinthe 14:3','Openbaring 19:10','1 Korinthe 14:24-25','1 Korinthe 14:29','1 Thessalonicenzen 5:20-21'
+  ]);
+  assert.equal(validMarkup(old,html.replace('1_Korinthe_14:3"', '2_Korinthe_14:3"')),false);
+});
+
+test('Afkortingen herkennen boeknummers, punten en reeksen zonder gewone tekst te koppelen', () => {
+  const text = 'Op 1 januari. Let op 3:16. Kor 14:3. 3 Kor 1:1. 2 Kor. 1:3-4,6; 2 Thes 2:1-2; Joh 3:16.';
+  assert.deepEqual(text.match(citationPattern),['2 Kor. 1:3-4,6','2 Thes 2:1-2','Joh 3:16']);
+  assert.equal(verseHref('2 Kor. 1:3-4,6'),'#vers/2_Korinthe_1:3-4,6');
+  assert.equal(verseHref('2 Thes 2:1-2'),'#vers/2_Thessalonicenzen_2:1-2');
+  assert.equal(verseHref('Joh 3:16'),'#vers/Johannes_3:16');
+});
+
 test('Issues weigeren scripts, extra alinea’s en misleidende of externe koppelingen', () => {
   for (const html of ['<p><script>1</script></p>','<p>Een</p><p>Twee</p>',
     replacement.replace('Psalm_1','Psalm_2'),replacement.replace('Lees','Lees Psalm 3:2'),
