@@ -2,6 +2,12 @@
 
 Nederlandstalige Angular-PWA met losse HTML-studies en een lokale selectie Bijbelverzen. Publiceer de bestanden op een eigen HTTPS-adres. Alle benodigde beelden, teksten, lettertypen van het apparaat en programmacode werken zonder externe diensten. Voor lezen is geen account nodig. De host bepaalt wie mag publiceren. Leesplek, lettergrootte en nachtstand worden alleen op het apparaat bewaard.
 
+## Wijzigingen voorstellen
+
+Kies in een studie het gewone potlood voor tekst of het donkere potlood voor HTML. Tik daarna op een alinea of lijstitem. In de HTML-editor kun je onder het gekozen blok een nieuw blok van hetzelfde type toevoegen. Zet bijvoorbeeld twee regels met elk een volledig `<li>…</li>` in het veld. Beide regels komen samen in één ReviewIssue. Gebruik voor Bijbellinks de vorm `<a href="#vers/Johannes_3:16">Johannes 3:16</a>`.
+
+Maak het veld leeg en kies **Verwijdering voorstellen** om de hele alinea of het lijstitem te laten verwijderen. Onder **Mijn voorstellen** kun je het concept teruglezen en bewerken.
+
 ## Lokaal werken en delen via één link
 
 Gebruik `npm start` voor lokaal ontwikkelen. Open het adres uit de terminal op de ontwikkelcomputer. Een telefoon heeft zijn eigen localhost. Gebruik voor installatie op de telefoon de gepubliceerde HTTPS-link.

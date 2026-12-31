@@ -1,6 +1,6 @@
 import { Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { Content, Study } from './inhoud';
-import { citationPattern, github, issueLink, paragraphPattern, ReviewIssue, verseHref } from './review';
+import { citationPattern, emptyBlock, github, issueLink, paragraphPattern, ReviewIssue, validMarkup, verseHref } from './review';
 import { api, Draft, pendingFor, publish } from './publication';
 
 const prefix = 'onderwijs:' + location.pathname + ':review:';
@@ -19,7 +19,7 @@ function loadDrafts() {
       }
       if (item && ['title','path','date','revision','old','replacement'].every(k => typeof item[k] === 'string')
         && Number.isInteger(item.line) && item.old.match(paragraphPattern)?.[0] === item.old
-        && item.replacement.match(paragraphPattern)?.[0] === item.replacement
+        && validMarkup(item.old,item.replacement,item.html === true)
         && key === draftKey(item)) drafts.push(item);
     }
   } catch {
@@ -96,6 +96,7 @@ export class Review {
   readonly online = input.required<boolean>();
   readonly drafts = signal(loadDrafts());
   readonly current = signal<Draft | null>(null);
+  readonly listItem = computed(() => this.current()?.old.startsWith('<li>'));
   readonly value = signal('');
   readonly error = signal('');
   readonly removing = signal<Draft | null>(null);
@@ -105,8 +106,15 @@ export class Review {
   readonly sending = signal<Draft | null>(null);
   readonly status = signal('');
   readonly issueLink = issueLink;
-  readonly text = (html:string) => paragraph(html).textContent ?? '';
-  readonly original = computed(() => this.text(this.current()?.old || '<p></p>'));
+  readonly text = (html:string) => html ? paragraph(html).textContent ?? '' : '';
+  readonly deleting = computed(() => {
+    const item = this.current();
+    return !!item && (item.html ? emptyBlock(this.value(),item.old) : !this.value().trim());
+  });
+  readonly original = computed(() => {
+    const item = this.current();
+    return item?.html ? item.old : this.text(item?.old || '<p></p>');
+  });
   private readonly destroy = inject(DestroyRef);
   private syncing = false;
   private requested = false;
@@ -222,7 +230,7 @@ export class Review {
     }
   }
 
-  select(study: Study, element: Element) {
+  select(study: Study, element: Element, html: boolean) {
     const source = this.content.html();
     const index = Array.from(document.querySelectorAll('article p, article li')).indexOf(element);
     const match = Array.from(source.matchAll(paragraphPattern))[index];
@@ -232,12 +240,14 @@ export class Review {
       path:'public/'+study.path, title:study.title, line, old:match[0], replacement:match[0],
       date:new Date().toLocaleDateString('sv-SE'), revision:this.content.catalog()?.revision ?? ''
     };
-    this.open(this.drafts().find(item => draftKey(item) === draftKey(current)) ?? current);
+    const draft = this.drafts().find(item => draftKey(item) === draftKey(current)) ?? current;
+    this.open({...draft,html:html || draft.html === true});
   }
 
   open(item: Draft | null) {
     this.current.set(item);
-    this.value.set(item ? this.text(item.replacement) : '');
+    const replacement = item?.replacement ?? '';
+    this.value.set(item?.html ? replacement : this.text(replacement));
     this.error.set('');
     this.removing.set(null);
     const panel = this.dialog().nativeElement;
@@ -248,7 +258,15 @@ export class Review {
   openList() { this.open(null); }
 
   save(item: Draft) {
-    const replacement = edit(item.old,this.value());
+    if (this.deleting()) {
+      this.queue({...item,replacement:''});
+      return;
+    }
+    const replacement = item.html ? this.value().trim() : edit(item.old,this.value());
+    if (item.html && !validMarkup(item.old,replacement,item.html)) {
+      this.error.set('Gebruik per regel één volledig blok van hetzelfde type. Controleer de opmaak en Bijbellinks.');
+      return;
+    }
     if (!replacement) {
       this.error.set('Laat de opgemaakte woorden in dezelfde volgorde staan.');
       return;
