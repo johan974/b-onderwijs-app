@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { github, issueLink, citationPattern, verseHref, validMarkup } from '../src/review.ts';
+import { emptyBlock, github, issueLink, citationPattern, verseHref, validMarkup } from '../src/review.ts';
 import { parseIssue, applyIssues, previewIds } from '../tools/review.mjs';
 import { inspect } from '../tools/catalogus.mjs';
 import { complete } from '../tools/hsv.mjs';
@@ -24,10 +24,10 @@ const original = '<p>Lees '+link+' &amp; bid.</p>';
 const replacement = '<p>Lees rustig '+link+' &amp; bid.</p>';
 const source = '<h1>Studie</h1>\n'+original+'\n<li>Vraag</li>\n';
 
-function issue() {
+function issue(overrides = {}) {
   const url = new URL(issueLink({
     title:'Hoop & geloof', path, line:2, date:'2026-12-29', revision:'a'.repeat(40),
-    old:original, replacement
+    old:original, replacement, ...overrides
   }));
   assert.equal(url.origin+url.pathname,github+'/issues/new');
   return {state:'open',...Object.fromEntries(url.searchParams)};
@@ -94,7 +94,39 @@ test('Afkortingen herkennen boeknummers, punten en reeksen zonder gewone tekst t
   assert.equal(verseHref('Joh 3:16'),'#vers/Johannes_3:16');
 });
 
-test('Issues weigeren scripts, extra alinea’s en misleidende of externe koppelingen', () => {
+test('De HTML-pen bewaart opmaak en extra alinea’s en lijstitems in één ReviewIssue', () => {
+  const extra = '<p><strong>Lees <em>rustig</em></strong><br>'+link+'</p>';
+  const change = parseIssue(issue({html:true,replacement:original+'\n'+extra}));
+  assert.equal(applyIssues(source,[change]),source.replace(original,original+'\n'+extra));
+  const old = '<li>Vraag</li>';
+  const list = '<h1>Studie</h1>\n<ul>'+old+'<li>Slot</li></ul>';
+  const proposal = parseIssue(issue({html:true,old,replacement:old+'\n<li><em>Antwoord</em></li>'}));
+  assert.equal(applyIssues(list,[proposal]),list.replace(old,proposal.replacement));
+  for (const html of ['<p>Fout</p>',old+'<li></li>',old+'<li><strong>Fout</em></li>',
+    old+'<li onclick="x">Fout</li>',old+'<li><script>x</script></li>',old+'<li>Fout</li>tekst',
+    old+'<li>'+link.replace('Psalm_1','Psalm_2')+'</li>',old+'<li>\n```\n</li>']) {
+    assert.equal(validMarkup(old,html,true),false);
+    assert.throws(() => applyIssues(list,[{...proposal,replacement:html}]));
+  }
+});
+
+test('Een leeg voorstel verwijdert precies het gekozen blok en beschermt gewijzigde bronregels', () => {
+  for (const old of [original,'<li>Vraag</li>']) {
+    for (const html of [true,false]) {
+      const change = parseIssue(issue({old,replacement:'',html}));
+      assert.equal(applyIssues(source,[change]),source.replace(old,''));
+      assert.throws(() => applyIssues(source+old,[change]));
+      assert.throws(() => applyIssues(source.replace(old,''),[change]));
+    }
+  }
+  assert.ok(emptyBlock('  ',original));
+  assert.ok(emptyBlock('<p><em> </em><br></p>',original));
+  assert.ok(emptyBlock('<li></li>','<li>Vraag</li>'));
+  assert.equal(emptyBlock('<p></p><p>Lees.</p>',original),false);
+  assert.equal(emptyBlock('<p><script></script></p>',original),false);
+});
+
+test('Issues weigeren scripts, extra alinea’s in tekstmodus en misleidende of externe koppelingen', () => {
   for (const html of ['<p><script>1</script></p>','<p>Een</p><p>Twee</p>',
     replacement.replace('Psalm_1','Psalm_2'),replacement.replace('Lees','Lees Psalm 3:2'),
     replacement.replace('rustig','<em onclick="test()">rustig</em>')]) {

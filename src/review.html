@@ -2,15 +2,32 @@
   <section>
     @if (current(); as item) {
       <div class="rowhead">
-        <h2 id="review-heading">Wijziging voorstellen</h2>
+        <h2 id="review-heading">{{item.html ? 'HTML-wijziging voorstellen' : 'Wijziging voorstellen'}}</h2>
       </div>
       <h3>{{item.title}}</h3>
       <p class="where">{{item.path}} · regel {{item.line}}</p>
       <h4>Oud</h4>
-      <p class="original">{{original()}}</p>
-      <label for="proposal">Nieuw</label>
-      <textarea #proposal id="proposal" rows="8" lang="nl" aria-describedby="verse-help" [value]="value()" (input)="value.set(proposal.value); error.set('')"></textarea>
-      <p id="verse-help">Bij het bewaren worden verwijzingen automatisch gekoppeld. Schrijf de boeknaam voluit of gebruik een afkorting met hoofdstuk en vers, zoals 1 Kor 14:3, Op 19:10 of 1 Thes 5:20-21.</p>
+      <p class="original" [class.source-code]="item.html">{{original()}}</p>
+      <label for="proposal">{{item.html ? 'Nieuwe HTML' : 'Nieuw'}}</label>
+      <textarea #proposal id="proposal" rows="8" lang="nl" aria-describedby="verse-help"
+        [class.source-code]="item.html" [spellcheck]="!item.html" [value]="value()"
+        (input)="value.set(proposal.value); error.set('')"></textarea>
+      <p id="verse-help">
+        @if (item.html) {
+          @if (listItem()) {
+            Voeg op een nieuwe regel een lijstitem toe met <code>&lt;li&gt;…&lt;/li&gt;</code>.
+          } @else {
+            Voeg op een nieuwe regel een alinea toe met <code>&lt;p&gt;…&lt;/p&gt;</code>.
+          }
+          Gebruik <code>&lt;strong&gt;</code>, <code>&lt;em&gt;</code> en <code>&lt;br&gt;</code>.
+          Voor een Bijbellink typ je bijvoorbeeld <code>&lt;a href="#vers/Johannes_3:16"&gt;Johannes 3:16&lt;/a&gt;</code>.
+        } @else {
+          Bij het bewaren worden verwijzingen automatisch gekoppeld. Schrijf de boeknaam voluit of gebruik een afkorting met hoofdstuk en vers, zoals 1 Kor 14:3, Op 19:10 of 1 Thes 5:20-21.
+        }
+      </p>
+      @if (deleting()) {
+        <p role="status">Je stelt voor om {{listItem() ? 'dit lijstitem' : 'deze alinea'}} te verwijderen.</p>
+      }
       @if (editor()) {
         <p>Je voorstel wordt openbaar op GitHub zodra je online bent. Je kunt het terugvinden bij Mijn voorstellen.</p>
       } @else if (editorSite) {
@@ -19,7 +36,9 @@
       @if (error()) { <p role="alert">{{error()}}</p> }
       <div class="buttons editor-actions">
         <button (click)="panel.close()">Annuleren</button>
-        <button class="primary" [disabled]="!value().trim() || value()===original() || sending()===item" (click)="save(item)">{{editor() ? 'Bewaar en publiceer' : 'Bewaar'}}</button>
+        <button class="primary" [disabled]="value()===original() || sending()===item" (click)="save(item)">
+          {{deleting() ? 'Verwijdering voorstellen' : editor() ? 'Bewaar en publiceer' : 'Bewaar'}}
+        </button>
       </div>
     } @else {
       <div class="rowhead">
@@ -49,8 +68,8 @@
         <div class="draft">
           <h3>{{draft.title}}</h3>
           <p class="where">{{draft.date}} · regel {{draft.line}}</p>
-          <p><b>Oud</b> {{text(draft.old)}}</p>
-          <p><b>Nieuw</b> {{text(draft.replacement)}}</p>
+          <p><b>Oud</b> <span [class.source-code]="draft.html">{{draft.html ? draft.old : text(draft.old)}}</span></p>
+          <p><b>Nieuw</b> <span [class.source-code]="draft.html">{{draft.replacement ? (draft.html ? draft.replacement : text(draft.replacement)) : 'Dit blok verwijderen'}}</span></p>
           @if (draft.number) {
             <a [href]="github+'/issues/'+draft.number" target="_blank" rel="noopener noreferrer">Gepubliceerd als #{{draft.number}} ↗</a>
           } @else if (draft.requestId) {

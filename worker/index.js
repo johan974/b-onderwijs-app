@@ -132,8 +132,7 @@ async function proposal(env, data) {
   if (typeof path !== 'string' || !path.startsWith('public/') || !studyPath.test(path.slice('public/'.length))
     || !Number.isSafeInteger(line) || line < 1 || typeof old !== 'string' || typeof replacement !== 'string'
     || old === replacement || typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)
-    || typeof revision !== 'string' || (revision && !/^[a-f0-9]{40}$/.test(revision))
-    || /[\r\n]|\x60\x60\x60/.test(replacement)) return null;
+    || typeof revision !== 'string' || (revision && !/^[a-f0-9]{40}$/.test(revision))) return null;
   const asset = path.slice('public'.length);
   const catalog = await (await env.ASSETS.fetch(env.ORIGIN+'/catalogus.json')).json();
   const study = catalog.themes.flatMap(t=>t.subjects).flatMap(s=>s.parts).find(p=>'/'+p.path === asset);
@@ -143,10 +142,9 @@ async function proposal(env, data) {
   const source = await page.text();
   const matches = Array.from(source.matchAll(paragraphPattern)).filter(m=>m[0] === old);
   if (matches.length !== 1 || source.slice(0,matches[0].index).split('\n').length !== line) return null;
-  if (!validMarkup(old,replacement)
-    || !replacement.startsWith(old.slice(0,old.indexOf('>')+1))
-    || !replacement.endsWith('</'+matches[0][1]+'>')) return null;
-  return issueFields({title:study.title,path,line,date,revision,old,replacement});
+  const html = data.html === true;
+  if (!validMarkup(old,replacement,html)) return null;
+  return issueFields({title:study.title,path,line,date,revision,old,replacement,html});
 }
 
 // One SQLite-backed Durable Object per approved account serializes claims across tabs and devices.

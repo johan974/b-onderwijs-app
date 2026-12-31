@@ -9,7 +9,7 @@ import { inspect } from './catalogus.mjs';
 
 export { parseIssue };
 
-// Anyone can edit an issue body. Only accept one paragraph or list item.
+// Check each block independently, including proposals edited on GitHub.
 function checkParagraph(html) {
   const block = Array.from(html.matchAll(paragraphPattern));
   if (block.length !== 1 || block[0][0] !== html) throw Error('Verwacht één alinea of lijstitem.');
@@ -33,16 +33,16 @@ function checkParagraph(html) {
 export function applyIssues(source, changes) {
   const blocks = Array.from(source.matchAll(paragraphPattern));
   const edits = new Map();
-  for (const {number,old,replacement} of changes) {
+  for (const {number,old,replacement,html} of changes) {
     const matches = blocks.filter(m => m[0] === old);
     if (matches.length !== 1 || edits.has(old) || old === replacement) {
       throw Error(`#${number}: de oorspronkelijke alinea is gewijzigd, dubbel of al verwerkt.`);
     }
     const before = checkParagraph(old);
-    const after = checkParagraph(replacement);
-    if (!validMarkup(old,replacement)) {
+    if (!validMarkup(old,replacement,html)) {
       throw Error(`#${number}: controleer de opmaak en Bijbelkoppelingen.`);
     }
+    const after = (replacement.match(paragraphPattern) ?? []).map(checkParagraph).join(' ');
     const citations = /\b(?:[1-3] )?[A-Z][a-zëïü]+ \d+:\d+(?:-\d+)?/gu;
     const existing = before.match(citations) ?? [];
     for (const ref of after.match(citations) ?? []) {
