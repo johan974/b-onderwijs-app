@@ -215,7 +215,7 @@ dialog p {line-height:1.6;margin:0 0 14px}
   dialog section {padding:0 21px 20px}
   .rowhead h2 {font-size:25px}
 }
-@media(max-width:560px) {
+@media(max-width:690px) {
   #themes {top:60px}
   .bar:has(.mark) {height:auto;flex-wrap:wrap;padding-top:6px}
   .bar:has(.mark) .actions {width:100%;justify-content:space-between}
@@ -239,9 +239,6 @@ article {touch-action:manipulation}
 .reviewing :is(p,li) {cursor:pointer;outline:1px dashed var(--gold);outline-offset:3px}
 .reviewing :is(p,li):is(:hover,:focus-visible) {background:var(--soft);outline:2px solid var(--gold)}
 @media(max-width:690px) {
-  .review-bar {top:70px}
-}
-@media(max-width:560px) {
   .review-bar {top:94px;gap:8px;padding:4px;font-size:14px}
 }
 .passage nav {margin:0 0 16px;padding:12px 0;border:none;font-size:15px;align-items:center}
@@ -270,6 +267,12 @@ article :is(h1,h2,h3) {scroll-margin-top:106px}
 .mark {border:1px solid var(--line);color:var(--muted);background:var(--paper)}
 .mark[aria-pressed="true"],.mark[aria-pressed="true"]:hover {color:var(--paper);background:var(--navy);border-color:var(--navy)}
 .mark svg {stroke-width:2.5}
+.html-pen {color:var(--navy);background:var(--soft)}
+.html-pen svg {fill:currentColor}
+.actions:has(.html-pen) {gap:clamp(0px,4vw - 29px,8px)}
+@media(max-width:370px) {
+  .bar:has(.html-pen) {width:calc(100% - 12px)}
+}
 @media(max-width:390px) {
   .bar:has(.mark) .choose svg {width:31px}
   .bar:has(.mark) .actions {gap:0}

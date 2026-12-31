@@ -297,6 +297,19 @@ test('Een voorstel wordt één keer aangemaakt met de vertrouwde titel en het be
   assert.deepEqual(parseIssue({state:'open',...issues[0]}),{path:draft.path,old:draft.old,replacement:draft.replacement});
 });
 
+test('De Worker bewaart extra HTML-blokken en een verwijdering in de ReviewIssue',async t=>{
+  const {call,login,issues} = setup(t);
+  await login();
+  for (const replacement of ['<p>Lees.</p>\n<li>Vraag</li>','<p>Lees.</p>\n<p onclick="x">Vraag</p>']) {
+    assert.equal((await call('issues',{...draft,html:true,replacement})).status,422);
+  }
+  for (const replacement of [draft.old+'\n<p><strong>Vraag</strong></p>','']) {
+    const change = {...draft,requestId:crypto.randomUUID(),html:true,replacement};
+    assert.equal((await call('issues',change)).status,201);
+    assert.deepEqual(parseIssue({state:'open',...issues.at(-1)}),{path:draft.path,old:draft.old,replacement,html:true});
+  }
+});
+
 test('Een onderbroken GitHub-verzoek wordt niet dubbel verzonden',async t=>{
   const {call,login} = setup(t);
   await login();

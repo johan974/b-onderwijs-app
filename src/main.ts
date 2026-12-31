@@ -18,7 +18,7 @@ import { Redactie } from './redactie-component';
 })
 class App {
   readonly personal = inject(ReadingData);
-  readonly reviewing = signal(false);
+  readonly reviewing = signal<'text' | 'html' | null>(null);
   readonly deskOpen = signal(Review.editorSite && new URLSearchParams(location.search).has('redactie'));
   readonly content = inject(Content);
   readonly pwa = inject(Installation);
@@ -159,7 +159,7 @@ class App {
   @HostListener('window:hashchange')
   navigate() {
     this.save();
-    this.reviewing.set(false);
+    this.reviewing.set(null);
     this.scrollKey = '';
     this.tap = undefined;
     this.search.set('');
@@ -210,9 +210,9 @@ class App {
     this.personal.set('thema',this.dark() ? 'nacht' : 'dag');
   }
 
-  toggleReview() {
+  toggleReview(mode: 'text' | 'html' | null) {
     this.tap = undefined;
-    this.reviewing.update(active => !active);
+    this.reviewing.update(active => active === mode ? null : mode);
     for (const paragraph of document.querySelectorAll('article p, article li')) {
       if (this.reviewing()) {
         paragraph.setAttribute('tabindex','0');
@@ -230,7 +230,7 @@ class App {
       event.preventDefault();
       const paragraph = event.target.closest('p,li');
       const study = this.study();
-      if (paragraph && study) review.select(study,paragraph);
+      if (paragraph && study) review.select(study,paragraph,this.reviewing() === 'html');
       return;
     }
     if (!(event instanceof MouseEvent)) return;
