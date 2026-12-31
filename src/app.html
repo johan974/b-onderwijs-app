@@ -106,8 +106,10 @@
     } @else if (page(); as current) {
       <section class="paper">
         @if (study()) {
-          <a class="back" [href]="'#'+group()"><svg><use href="#lijst"/></svg>{{subject()?.title}}</a>
-          <div class="chapter">{{section()==='onderwerpen' ? 'Onderwerp' : 'Deel'}} {{index()+1}} van {{list()?.length}}</div>
+          <a class="back" [href]="'#'+group()"><svg><use href="#lijst"/></svg>{{singleBook(subject()) ? theme()?.title : subject()?.title}}</a>
+          @if (!singleBook(subject())) {
+            <div class="chapter">{{section()==='onderwerpen' ? 'Onderwerp' : 'Deel'}} {{index()+1}} van {{list()?.length}}</div>
+          }
         }
         <article [class.resources]="route()==='externe-hulpmiddelen'" [class.reviewing]="reviewing()"
           [style.font-size.px]="size()" [innerHTML]="content.html()" (click)="read($event,bible,review)"
@@ -180,16 +182,19 @@
           <input type="search" aria-label="Zoek op titel" placeholder="Zoek op titel" [value]="search()" (input)="filter($any($event.target).value)">
         </label>
         @for (entry of results(); track entry.id) {
-          @let open = expanded() === entry.id;
-          <h2 class="subject">
-            <button [id]="'subject-'+entry.id" [attr.aria-expanded]="open" [attr.aria-controls]="'parts-'+entry.id"
-              (click)="toggleSubject(entry.id)">
-              <svg aria-hidden="true"><use href="#pijl"/></svg>
-              <span>{{entry.title}}</span>
-              <small>{{entry.parts.length}}</small>
-            </button>
-          </h2>
-          <div class="parts" [id]="'parts-'+entry.id" [hidden]="!open">
+          @let direct = singleBook(entry);
+          @let open = direct || expanded() === entry.id;
+          @if (!direct) {
+            <h2 class="subject">
+              <button [id]="'subject-'+entry.id" [attr.aria-expanded]="open" [attr.aria-controls]="'parts-'+entry.id"
+                (click)="toggleSubject(entry.id)">
+                <svg aria-hidden="true"><use href="#pijl"/></svg>
+                <span>{{entry.title}}</span>
+                <small>{{entry.parts.length}}</small>
+              </button>
+            </h2>
+          }
+          <div [class.parts]="!direct" [id]="'parts-'+entry.id" [hidden]="!open">
             @if (entry.description) { <p>{{entry.description}}</p> }
             @for (item of entry.parts; track item.path) {
               @let isRead = personal.read().has(key(item));
