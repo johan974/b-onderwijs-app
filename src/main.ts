@@ -2,7 +2,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { provideAppInitializer, Component, computed, inject, resource, signal, HostListener, effect, afterNextRender, Injector } from '@angular/core';
 import { searchDocuments } from './zoeken';
 import { linesFor } from './verzen';
-import { Content, Study } from './inhoud';
+import { Content, Study, Subject } from './inhoud';
 import { readingKey, resolveRoute, startRoute, studyRoute } from './leesplek';
 import { Installation } from './installatie';
 import { ReadingData } from './leesgegevens';
@@ -56,7 +56,8 @@ class App {
     ?? this.catalog()?.themes.find(t => t.id === 'onderwerpen'));
   readonly subject = computed(() => this.theme()?.subjects.find(s => s.id === this.route().split('/')[1]));
   readonly list = computed(() => this.subject()?.parts);
-  readonly group = computed(() => this.section()+'/'+this.subject()?.id);
+  readonly group = computed(() => this.study() && this.singleBook(this.subject())
+    ? this.section() : this.section()+'/'+this.subject()?.id);
   readonly study = computed(() => this.list()?.find(s => studyRoute(s) === this.route()));
   readonly expanded = signal('');
   readonly key = readingKey;
@@ -136,6 +137,10 @@ class App {
   filter(value:string) {
     this.search.set(value);
     this.expanded.set(value.trim() ? this.results()?.[0]?.id ?? '' : '');
+  }
+
+  singleBook(subject?: Subject) {
+    return this.section() === 'boeken' && subject?.parts.length === 1 && subject.parts[0].title === subject.title;
   }
 
   toggleSubject(id:string) {
