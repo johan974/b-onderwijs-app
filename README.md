@@ -2,6 +2,8 @@
 
 Nederlandstalige Angular-PWA met losse HTML-studies en een lokale selectie Bijbelverzen. Publiceer de bestanden op een eigen HTTPS-adres. Alle benodigde beelden, teksten, lettertypen van het apparaat en programmacode werken zonder externe diensten. Voor lezen is geen account nodig. De host bepaalt wie mag publiceren. Leesplek, lettergrootte en nachtstand worden alleen op het apparaat bewaard.
 
+Via **Menu → Mijn leesgegevens → Exporteren** bewaar je je voorkeuren, leesplekken en gelezen studies in een lokaal JSON-bestand. Kies op het andere apparaat **Menu → Mijn leesgegevens**, selecteer het bestand en tik op **Importeren**. Gelezen studies worden samengevoegd. Bij dubbele instellingen en leesplekken krijgt het bestand voorrang. De app heropent na de import. Voorstellen en aanmeldgegevens vallen buiten de overdracht.
+
 ## Wijzigingen voorstellen
 
 Kies in een studie het gewone potlood voor tekst of het donkere potlood voor HTML. Tik daarna op een alinea of lijstitem. In de HTML-editor kun je onder het gekozen blok een nieuw blok van hetzelfde type toevoegen. Zet bijvoorbeeld twee regels met elk een volledig `<li>…</li>` in het veld. Beide regels komen samen in één ReviewIssue. Gebruik voor Bijbellinks de vorm `<a href="#vers/Johannes_3:16">Johannes 3:16</a>`.
@@ -33,7 +35,7 @@ Open op GitHub een pull request (PR) naar `master`. Bij volgende wijzigingen op 
 
 ## GitHub Actions
 
-**Vanaf een telefoon** · Open **★** in de Cloudflare-app na de [eenmalige instelling voor beoordelaars](design/worker-setup.md). Kies **Label toevoegen → Testversie bouwen → Testversie starten**. Via GitHub kan het ook. Selecteer open tekstvoorstellen met `ready-for-preview` en kies **Actions → Build review preview → Run workflow** op `master`. De [handleiding](design/automated-publication.md) beschrijft de eenmalige machtigingen, de gedeelde testsite en de automatische publicatie van de redactiesite op Cloudflare.
+**Vanaf een telefoon** · Open **★** in de Cloudflare-app na de [eenmalige instelling voor beoordelaars](design/worker-setup.md). Kies **Label toevoegen → Testversie bouwen → Testversie starten**. Controleer eerst de tekst in Redactie. Verwijder bij een bestaand label zonder geldige goedkeuring het label en voeg het na controle opnieuw toe. Bij gewijzigde tekst stopt de bouw. De [handleiding](design/automated-publication.md) beschrijft de eenmalige machtigingen, de gedeelde testsite en de automatische publicatie van de redactiesite op Cloudflare.
 
 De workflow `.github/workflows/build.yml` gebruikt een standaard Linux-runner met Node.js 24. Voor beide versies draaien eerst `npm ci` en `npm test`.
 

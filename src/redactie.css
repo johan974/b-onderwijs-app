@@ -1,3 +1,5 @@
+app-redactie {
+display:contents;
 dialog {overflow-wrap:anywhere;scroll-padding-top:86px}
 .rowhead {margin-bottom:18px}
 p:empty {margin:0}
@@ -5,12 +7,17 @@ a {color:var(--link);text-decoration:underline;text-underline-offset:3px}
 .controls {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 15px}
 .controls button {min-height:44px;font:600 15px/1.35 "Segoe UI",sans-serif;border:1px solid var(--line);border-radius:8px;padding:8px 13px}
 .controls .primary {background:var(--navy);color:var(--paper);margin:0}
-.controls .danger {background:#952f24;color:white}
+.controls .add-label {background:#087941;color:white}
+.controls .danger {background:#a33229;color:white}
+.controls .close-issue {background:#54616c;color:white}
 .controls button:not(:disabled):hover {text-decoration:underline}
-.ticket {border-top:1px solid var(--line);font:16px/1.5 "Segoe UI",sans-serif}
-.ticket h3 {line-height:1.28}
-.byline {color:var(--muted);font-size:14px}
-.selected {color:var(--read-green);font-weight:600}
+.ticket {border-top:1px solid var(--line);padding:20px 0;font:16px/1.5 "Segoe UI",sans-serif}
+.ticket h3 {font-size:19px;line-height:1.35;margin:0 0 6px}
+.ticket a {text-decoration-thickness:1px}
+.ticket .controls {margin:8px 0 0}
+.ticket button {flex:1 1 max-content}
+.byline {color:var(--muted);font-size:14px;margin-bottom:4px}
+.selected {color:var(--read-green);font-weight:600;font-size:14px;margin-bottom:4px}
 details p {white-space:pre-wrap;padding:10px;background:var(--soft);border-radius:8px}
 summary {cursor:pointer;padding:11px 0;min-height:44px;font-weight:600}
 summary:focus-visible {outline:3px solid var(--gold)}
@@ -18,4 +25,5 @@ summary:focus-visible {outline:3px solid var(--gold)}
 .selection a {display:inline-block;padding:10px 6px}
 @media (max-width:480px) {
   .controls button {flex:1 1 auto}
+}
 }

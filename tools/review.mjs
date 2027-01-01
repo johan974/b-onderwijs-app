@@ -3,7 +3,7 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseFragment } from 'parse5';
-import { paragraphPattern, repository, parseIssue, previewLabel, batchLimit, validMarkup } from '../src/review.ts';
+import { issueHash, paragraphPattern, repository, parseIssue, previewLabel, batchLimit, validMarkup } from '../src/review.ts';
 
 import { inspect } from './catalogus.mjs';
 
@@ -90,7 +90,26 @@ function selectedIssues() {
   return previewIds(JSON.parse(issues),branches.trim().split(/\r?\n/));
 }
 
-function review(args) {
+export function approvedHashes(ids,expected) {
+  const entries = expected?.split(',') ?? [];
+  if (entries.length !== ids.length || entries.some((entry,index)=>
+      !entry.startsWith(ids[index]+':') || !/^[a-f0-9]{64}$/.test(entry.slice(ids[index].length+1)))) {
+    throw Error('De selectie is gewijzigd of de goedkeuring ontbreekt. Controleer de voorstellen en start via Redactie.');
+  }
+  return new Map(entries.map(entry=>entry.split(':')));
+}
+
+export async function approvedChange(id,issue,hash) {
+  if (!issue.labels.some(label=>label.name === previewLabel)) {
+    throw Error('Het label '+previewLabel+' is verwijderd. Start opnieuw.');
+  }
+  if (String(issue.number) !== id || await issueHash(issue) !== hash) {
+    throw Error('Het voorstel is gewijzigd. Verwijder het label en keur de tekst opnieuw goed in Redactie.');
+  }
+  return parseIssue(issue);
+}
+
+async function review(args) {
   const publish = args.includes('--pr');
   const selection = args.filter(a => a !== '--pr');
   const batch = selection.length === 1 && selection[0] === '--ready-for-preview';
@@ -102,17 +121,13 @@ function review(args) {
   }
   const groups = new Map();
   const ids = batch ? selectedIssues() : selection;
-  if (batch && process.env.EXPECTED_REVIEW_IDS && process.env.EXPECTED_REVIEW_IDS !== ids.join(',')) {
-    throw Error('De selectie is gewijzigd sinds de bevestiging. Controleer de labels in Redactie en start opnieuw.');
-  }
+  const approvals = batch ? approvedHashes(ids,process.env.EXPECTED_REVIEW_ISSUES) : null;
   for (const id of ids) {
     try {
       const data = execFileSync('gh',['api','repos/'+repository+'/issues/'+id],{encoding:'utf8'});
       const issue = JSON.parse(data);
-      if (batch && !issue.labels.some(label=>label.name === previewLabel)) {
-        throw Error('Het label '+previewLabel+' is verwijderd. Start opnieuw.');
-      }
-      const change = parseIssue(issue);
+      // Apply the very same snapshot that passed the approval check.
+      const change = approvals ? await approvedChange(id,issue,approvals.get(id)) : parseIssue(issue);
       if (!groups.has(change.path)) groups.set(change.path,[]);
       groups.get(change.path).push({...change,number:id});
     } catch (error) {
@@ -172,7 +187,7 @@ function review(args) {
 
 if (resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    review(process.argv.slice(2));
+    await review(process.argv.slice(2));
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

@@ -28,8 +28,8 @@
         <h3>Testversie starten?</h3>
         <p>Alle open voorstellen met <strong>{{label}}</strong> op alle pagina’s gaan samen in één concept-PR.</p>
         <p class="selection">{{selection().length}} geselecteerd:
-          @for (id of selection(); track id) {
-            <a [href]="github+'/issues/'+id" target="_blank" rel="noopener noreferrer">#{{id}}</a>
+          @for (item of selection(); track item.number) {
+            <a [href]="github+'/issues/'+item.number" target="_blank" rel="noopener noreferrer">#{{item.number}}</a>
           }
         </p>
         <p>De gedeelde testsite wordt vervangen. De lezerssite en redactiesite veranderen pas na de merge.</p>
@@ -54,10 +54,16 @@
               <a [href]="github+'/issues/'+issue.number" target="_blank" rel="noopener noreferrer">#{{issue.number}} · {{issue.title}} ↗</a>
             </h3>
             <p class="byline">{{issue.author}} @for (label of issue.labels; track label) { · {{label}} }</p>
-            @if (issue.ready) { <p class="selected">✓ {{label}}</p> }
+            @if (issue.ready && issue.approved) {
+              <p class="selected">✓ {{label}}</p>
+            } @else if (issue.ready) {
+              <p role="alert">Goedkeuring ontbreekt of de tekst is gewijzigd. Verwijder het label en voeg het na controle opnieuw toe.</p>
+            }
             @if (issue.change; as change) {
               <details>
                 <summary>Wijziging bekijken</summary>
+                <p><b>Bestand</b> {{change.path}}</p>
+                @if (change.html) { <p><b>Bewerking</b> HTML</p> }
                 <p><b>Oud</b> {{change.old}}</p>
                 <p><b>Nieuw</b> {{change.replacement || 'Dit blok verwijderen'}}</p>
               </details>
@@ -67,10 +73,11 @@
             }
             <div class="controls">
               @if (issue.ready || issue.change) {
-                <button [disabled]="busy() || !online()" [attr.aria-label]="(issue.ready ? 'Label verwijderen bij #' : 'Label toevoegen aan #') + issue.number"
+                <button [class]="issue.ready ? 'danger' : 'add-label'" [disabled]="busy() || !online()"
+                  [attr.aria-label]="(issue.ready ? 'Label verwijderen bij #' : 'Label toevoegen aan #') + issue.number"
                   (click)="change(issue,issue.ready ? 'remove' : 'add')">{{issue.ready ? 'Label verwijderen' : 'Label toevoegen'}}</button>
               }
-              <button [disabled]="busy() || !online()" [attr.aria-label]="'Issue #'+issue.number+' sluiten'"
+              <button class="close-issue" [disabled]="busy() || !online()" [attr.aria-label]="'Issue #'+issue.number+' sluiten'"
                 (click)="closing.set(issue);panel.scrollTop=0">Issue sluiten</button>
             </div>
           </article>
