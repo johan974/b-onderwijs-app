@@ -274,25 +274,28 @@
     @if (!pwa.installed()) { <button (click)="drawer.close();pwa.install(help)"><svg><use href="#installeer"/></svg>App installeren</button> }
   </section>
 </dialog>
-<dialog #backup aria-labelledby="backup-title" class="backup" (cancel)="importing() && $event.preventDefault()"
-  (click)="!importing() && $event.target===backup && backup.close()">
+<dialog #backup aria-labelledby="backup-title" class="backup" (cancel)="backupAction() !== null && $event.preventDefault()"
+  (click)="!backupAction() && $event.target===backup && backup.close()">
   <section>
     <div class="rowhead">
       <h2 id="backup-title">Mijn leesgegevens</h2>
-      <button class="plain" aria-label="Leesgegevens sluiten" [disabled]="importing()" (click)="backup.close()"><svg><use href="#kruis"/></svg></button>
+      <button class="plain" aria-label="Leesgegevens sluiten" [disabled]="backupAction() !== null" (click)="backup.close()"><svg><use href="#kruis"/></svg></button>
     </div>
     <h3>Exporteren</h3>
     <p>Bewaar je dag- of nachtstand, tekstgrootte, leesplekken en gelezen studies in een JSON-bestand. Je voorstellen worden niet meegenomen.</p>
-    <button class="primary" [disabled]="importing()" (click)="exportData()">Exporteren</button>
+    <div class="backup-actions">
+      <button class="primary" [disabled]="backupAction() !== null" (click)="exportData('download')">Exporteren</button>
+      <button class="primary" [disabled]="backupAction() !== null" (click)="exportData('share')">Back-up delen</button>
+    </div>
     <h3>Importeren</h3>
     @if (personal.temporary()) {
       <p>Sta opslag in je browser toe om leesgegevens te importeren.</p>
     } @else {
       <p>Gelezen studies worden samengevoegd. Instellingen en leesplekken uit het bestand krijgen voorrang. Na de import opent de app opnieuw bij je laatste studie.</p>
       <input #file type="file" accept=".json,application/json" aria-label="Bestand met leesgegevens"
-        [disabled]="importing()" (change)="backupError.set('')">
-      <button class="primary" [disabled]="importing() || !file.files?.length" (click)="importData(file.files?.[0])">
-        {{importing() ? 'Bezig met importeren…' : 'Importeren'}}
+        [disabled]="backupAction() !== null" (change)="backupError.set('')">
+      <button class="primary" [disabled]="backupAction() !== null || !file.files?.length" (click)="importData(file.files?.[0])">
+        {{backupAction() === 'import' ? 'Bezig met importeren…' : 'Importeren'}}
       </button>
     }
     @if (backupError()) { <p role="alert">{{backupError()}}</p> }

@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { readBackup, readingBackup, validReadingValue } from './leesbestand';
+import { readingBackup, validReadingValue } from './leesbestand';
 
 const storeName = 'persoonlijk';
 
@@ -116,19 +116,13 @@ export class ReadingData {
     return this.values.get(key) ?? '';
   }
 
-  download() {
-    const file = readingBackup(this.values);
-    const link = document.createElement('a');
-    link.download = 'berea-leesgegevens-'+new Date().toISOString().slice(0,10)+'.json';
-    link.href = URL.createObjectURL(file);
-    link.click();
-    window.setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  backup() {
+    return readingBackup(this.values);
   }
 
-  async restore(file:File) {
+  async restore(entries:ReadonlyMap<string,string>) {
     const database = this.database;
     if (!database || this.temporary()) throw Error('Importeren vereist toegang tot de opslag van je browser.');
-    const entries = await readBackup(file);
 
     // Merge read markers and overwrite only keys supplied by this backup.
     await new Promise<void>((resolve,reject)=>{

@@ -73,7 +73,7 @@ Run `npm run inhoud`. The catalogue tool follows those lists, takes each title f
 
 `src/leesplek.ts` translates a study's address into a stable storage key. This lets older links and reading positions keep working after a folder change. `src/leesgegevens.ts` stores preferences, read markers and scroll positions in IndexedDB, the browser's local database. It migrates older values from local storage and reports when it can keep changes only temporarily.
 
-**Menu → Mijn leesgegevens → Exporteren** downloads a JSON file. On the other device, select the file and choose **Importeren**. `src/leesbestand.ts` checks the format, size (up to 2 MB), keys and values before the app writes anything. One database transaction combines read markers and gives imported settings and positions priority. The app reloads at the saved study. Proposals and sign-in details stay outside this file.
+**Menu → Mijn leesgegevens → Exporteren** downloads a JSON file named `berea-student-YYYYMMDD-HHmmss.json` in local time. **Back-up delen** sends the same type of file to the device share menu when the browser supports JSON file sharing. On the other device, select the file and choose **Importeren**. `src/leesbestand.ts` checks the format and size (up to 2 MiB), converts numeric font sizes and scroll positions to strings and filters each entry. The app asks before importing a partial backup. One database transaction combines read markers and gives imported settings and positions priority. The app reloads at the saved study. Proposals and sign-in details stay outside this file.
 
 ### Suggest a correction
 
