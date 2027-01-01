@@ -259,6 +259,6 @@ On first installation, open the app online and wait for **Offline beschikbaar**.
 
 ## Where to look next
 
-- **Run the process:** [Daily correction workflow](../change_workflow.md) · [Phone review and automatic deployment](automated-publication.md)
+- **Run the process:** [Daily correction workflow](change_workflow.md) · [Phone review and automatic deployment](automated-publication.md)
 - **Configure the editor:** [Worker setup](worker-setup.md) · [Security and availability](editor-security.md) · [Credentials on each connection](editor-sequence.md)
 - **Trace the build:** [npm commands](../package.json) · [Pages and Cloudflare](../.github/workflows/build.yml) · [Review button](../.github/workflows/review.yml)
