@@ -7,7 +7,8 @@ a {color:var(--link);text-decoration:underline;text-underline-offset:3px}
 .controls {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 15px}
 .controls button {min-height:44px;font:600 15px/1.35 "Segoe UI",sans-serif;border:1px solid var(--line);border-radius:8px;padding:8px 13px}
 .controls .primary {background:var(--navy);color:var(--paper);margin:0}
-.controls .add-label {background:#087941;color:white}
+.controls .add-label,.controls .publish:enabled {background:#087941;color:white}
+.controls .publish:disabled {background:var(--soft);color:var(--muted);opacity:1;cursor:not-allowed}
 .controls .danger {background:#a33229;color:white}
 .controls .close-issue {background:#54616c;color:white}
 .controls button:not(:disabled):hover {text-decoration:underline}

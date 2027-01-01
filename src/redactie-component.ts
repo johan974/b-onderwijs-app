@@ -1,6 +1,7 @@
 import { afterNextRender, computed, effect, untracked, Component, DestroyRef, ElementRef, inject, input, output, resource, signal, viewChild } from '@angular/core';
-import { activePreview, changeIssue, type Approval, type Decision, type DeskIssue, listIssues, selectedIssues, startPreview, builds } from './redactie';
-import { github, previewLabel } from './review';
+import { activePreview, changeIssue, type Approval, type Decision, type DeskIssue, listIssues, selectedIssues,
+  startPreview, builds, publicationStatus, publishReview, type PublishTarget } from './redactie';
+import { github, previewLabel, testSite } from './review';
 
 @Component({
   selector:'app-redactie',
@@ -13,6 +14,8 @@ export class Redactie {
   readonly reviewer = input.required<boolean>();
   readonly closed = output<void>();
   readonly github = github;
+  readonly testSite = testSite;
+  readonly confirming = signal<PublishTarget | null>(null);
   readonly label = previewLabel;
   readonly builds = builds;
   readonly issues = signal<DeskIssue[]>([]);
@@ -29,6 +32,14 @@ export class Redactie {
     loader:({abortSignal})=>activePreview(abortSignal)
   });
   readonly canBuild = computed(()=>this.preview.hasValue() && !this.preview.isLoading() && !this.preview.value());
+  readonly publication = resource({
+    params:()=>this.canBuild() ? true : undefined,
+    loader:({abortSignal})=>publicationStatus(abortSignal)
+  });
+  readonly target = computed(()=>{
+    const data = this.publication.hasValue() ? this.publication.value() : null;
+    return data?.ready === true && !this.publication.isLoading() ? data : null;
+  });
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('panel');
   private readonly controller = new AbortController();
   private readonly signal = this.controller.signal;
@@ -52,6 +63,7 @@ export class Redactie {
     this.error.set('');
     this.message.set('');
     this.closing.set(null);
+    this.confirming.set(null);
     this.selection.set([]);
     try {
       await task();
@@ -68,14 +80,16 @@ export class Redactie {
 
   load(page:number) {
     this.preview.reload();
-    return this.perform(async ()=>{
-      const data = await listIssues(page,this.signal);
-      if (this.signal.aborted) return;
-      this.issues.set(data.issues);
-      this.more.set(data.more);
-      this.page.set(page);
-      this.dialog().nativeElement.scrollTop = 0;
-    });
+    return this.perform(()=>this.refreshIssues(page));
+  }
+
+  private async refreshIssues(page:number) {
+    const data = await listIssues(page,this.signal);
+    if (this.signal.aborted) return;
+    this.issues.set(data.issues);
+    this.more.set(data.more);
+    this.page.set(page);
+    this.dialog().nativeElement.scrollTop = 0;
   }
 
   change(item:DeskIssue, action:Decision) {
@@ -107,6 +121,22 @@ export class Redactie {
       try {
         const url = await startPreview(selection,this.signal);
         if (!this.signal.aborted) this.run.set(url);
+      } finally {
+        if (!this.signal.aborted) this.preview.reload();
+      }
+    });
+  }
+
+  publish() {
+    const target = this.confirming();
+    if (!target || target !== this.target()) return;
+    return this.perform(async ()=>{
+      try {
+        await publishReview(target,this.signal);
+        if (this.signal.aborted) return;
+        this.message.set('PR #'+target.number+' is samengevoegd. GitHub bouwt nu de productieversie.');
+        this.dialog().nativeElement.scrollTop = 0;
+        await this.refreshIssues(1);
       } finally {
         if (!this.signal.aborted) this.preview.reload();
       }
