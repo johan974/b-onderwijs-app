@@ -4,6 +4,8 @@ The same Angular app runs on GitHub Pages and Cloudflare. GitHub Pages serves th
 
 ## Upgrade an existing installation for phone review
 
+For **Publiceer**, grant the existing GitHub App **Pull requests → Read and write**, **Contents → Read and write**, **Checks → Read-only** and **Commit statuses → Read-only**. Keep the existing Actions and Issues permissions. Approve the change on the repository installation, then sign out and back in. These permissions apply to the installed app. Limit the installation to this repository, protect `master`, require the intended reviews and checks, and keep the app and reviewers off bypass lists. Every account in both `EDITOR_IDS` and `REVIEWER_IDS` with GitHub write access can confirm a merge.
+
 1. Deploy the reviewed changes to `master`. Check that **Build review preview** is available in GitHub Actions and the production **cloudflare** job succeeded. Follow the [preview setup](automated-publication.md) if needed.
 2. In GitHub, open **Settings → Developer settings → GitHub Apps → Edit** for your existing app. Under **Permissions & events → Repository permissions**, retain **Issues → Read and write** and required metadata. Set **Actions → Read and write** and save. This allows workflow dispatch. The permission covers more than one workflow, so restrict the installation to the education repository. The Worker accepts only the review workflow on `master`.
 3. As the installation owner, approve the new permissions under **Settings → Applications → Installed GitHub Apps**. Choose the app and review the permission request. The person starting builds also needs repository write access. Keep the existing callback, client ID and secret.
@@ -39,7 +41,7 @@ Copy the HTTPS address Wrangler prints. You’ll use it in the next two steps.
 - Set **Homepage URL** to the Worker’s HTTPS address.
 - Set **Callback URL** to that address followed by `/api/callback`.
 - Keep user token expiration enabled. Disable webhooks, device flow, and authorization during installation.
-- Give **Issues** read and write access. Keep the required metadata permission. For phone review, also enable **Actions → Read and write**.
+- Give **Issues** read and write access. Keep the required metadata permission. For phone review, also enable **Actions → Read and write** and the **Publiceer** permissions listed above.
 - Allow installation only on your account, then install the app only on the education repository.
 
 Copy the **Client ID** and generate a **Client secret**. Keep the secret out of chat and source files.

@@ -28,7 +28,7 @@ Go to **GitHub → Settings → Environments → New environment**. Use the exac
 | Environment variables → Add environment variable | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID |
 | Environment secrets → Add environment secret | `CLOUDFLARE_API_TOKEN` | Deployment token created above |
 
-Keep the editor’s runtime settings `CLIENT_ID`, `CLIENT_SECRET`, `ORIGIN` and `EDITOR_IDS` in the existing Cloudflare Worker. The deployment uses Wrangler with `--keep-vars` and the existing Durable Object binding. The GitHub App that signs editors in needs only its existing issue permissions. GitHub provides a short-lived repository token for creating the branch and draft PR.
+Keep the editor’s runtime settings `CLIENT_ID`, `CLIENT_SECRET`, `ORIGIN` and `EDITOR_IDS` in the existing Cloudflare Worker. The deployment uses Wrangler with `--keep-vars` and the existing Durable Object binding. Configure [GitHub App permissions](worker-setup.md) for reviewers who publish from Redactie. GitHub provides a short-lived repository token for creating the branch and draft PR.
 
 ### 4. Activate and check
 
@@ -40,7 +40,9 @@ Merge the automation PR into `master` after review. Redactie dispatches [review.
 2. Choose **Testversie bouwen**, check the complete list, then choose **Testversie starten**. The Worker verifies the confirmed versions and sends the sorted issue numbers and hashes to the workflow on `master`. The workflow compares the labels and hashes with the GitHub responses it uses for edits. An unapproved change stops the batch before any branch is created. Follow the run link.
 3. Example: #24 and #23 produce `feature/review-23-24` and one draft PR targeting `master`. The branch contains the study edits and any missing HSV verses needed by those studies. The PR links the selected issues with `Closes`. The run summary contains the PR link. After the build, use the **Testversie** link in the Pages summary to open `/test/`.
 4. Check the **Files changed** tab and the public preview. The latest Pages publication replaces the shared preview. The root stays on the stable studies. Keep the labels until merge or remove them to prepare another batch. Changing a label or editing an issue after the draft is created leaves its commit intact.
-5. Choose **Ready for review**, obtain the required approval and merge. GitHub closes the linked issues. The push to `master` runs tests, builds the production app, publishes Pages and then deploys the same production files with the Worker. A direct push to `master` has the same effect, which is why the branch rule matters.
+5. In **Redactie**, tap **Vernieuwen**. The green **Publiceer** button identifies the open Actions-created `feature/review-…` PR for the version currently served under `/test/`. Check the diff and the preview, then confirm **Ja, publiceer**. This marks a draft ready for review. If GitHub requires checks or approval, complete them in GitHub and refresh before confirming again. The Worker requests a merge of the confirmed commit. The resulting push to `master` starts the production workflow. Check the Pages and Cloudflare jobs before announcing publication.
+
+The Pages job records **Testversie** followed by the full deployed SHA only if the preview includes all required HSV changes in Git. For a manually updated review branch the push workflow must also succeed. If the run proposes extra verses, merge the HSV additions into the review branch and wait for its new build. Older previews without this deployment record require a new build with the updated workflow. The shared test address can show only one PR at a time. GitHub remains available for manual review and merge.
 
 ## If a run stops
 

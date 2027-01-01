@@ -18,7 +18,25 @@ export interface DeskIssue extends Approval {
 export type Decision = 'add' | 'remove' | 'close';
 export const builds = github+'/actions/workflows/review.yml';
 
-type Mutation = {action:Decision; number:number; hash:string} | {action:'preview'; selection:Approval[]};
+interface Blocked {
+  ready:false;
+  message:string;
+  number?:number;
+  run?:number;
+}
+
+export interface PublishTarget {
+  ready:true;
+  run:number;
+  number:number;
+  branch:string;
+  sha:string;
+  base:string;
+  draft:boolean;
+}
+
+type Mutation = {action:Decision; number:number; hash:string} | {action:'preview'; selection:Approval[]}
+  | {action:'publish'; number:number; sha:string; base:string; draft:boolean};
 
 async function request(query:string, signal:AbortSignal, body?:Mutation) {
   const response = await fetch('/api/redactie'+query,{
@@ -78,4 +96,24 @@ export async function activePreview(signal:AbortSignal) {
 export async function startPreview(selection:Approval[],signal:AbortSignal) {
   const {run} = await request('',signal,{action:'preview',selection});
   return runLink(run);
+}
+
+export async function publicationStatus(signal:AbortSignal):Promise<Blocked | PublishTarget> {
+  const data = await request('/publication',signal);
+  if (typeof data.ready !== 'boolean') throw Error();
+  if (data.run !== undefined) runLink(data.run);
+  if (data.number !== undefined && (!Number.isSafeInteger(data.number) || data.number <= 0)) throw Error();
+  if (!data.ready) {
+    if (typeof data.message !== 'string' || !data.message) throw Error();
+    return data;
+  }
+  if (!data.number || !data.run || typeof data.draft !== 'boolean' || typeof data.branch !== 'string'
+      || !/^feature\/review-\d+(-\d+)*$/.test(data.branch)
+      || ![data.sha,data.base].every(value=>typeof value === 'string' && /^[a-f0-9]{40}$/.test(value))) throw Error();
+  return data;
+}
+
+export async function publishReview({number,sha,base,draft}:PublishTarget,signal:AbortSignal) {
+  const result = await request('',signal,{action:'publish',number,sha,base,draft});
+  if (result.merged !== true) throw Error();
 }

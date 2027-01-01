@@ -1,5 +1,7 @@
 export const repository = 'johan974/b-onderwijs-app';
 export const github = 'https://github.com/' + repository;
+const [owner,project] = repository.split('/');
+export const testSite = 'https://'+owner+'.github.io/'+project+'/test/';
 
 export const previewLabel = 'ready-for-preview';
 export const studyPath = /^inhoud\/(?:bijbelboeken|[a-z0-9-]+\/[a-z0-9-]+)\/[a-z0-9-]+\.html$/;
