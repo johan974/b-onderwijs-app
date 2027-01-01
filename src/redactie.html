@@ -16,7 +16,19 @@
       <p role="status">{{busy() ? 'Bezig met GitHub…' : message()}}</p>
       @if (error()) { <p role="alert">{{error()}}</p> }
 
-      @if (closing(); as issue) {
+      @if (confirming(); as pr) {
+        <h3>PR #{{pr.number}} publiceren?</h3>
+        <p>Je voegt <strong>{{pr.branch}}</strong> ({{pr.sha.slice(0,8)}}) samen met <strong>master</strong>.
+          GitHub start daarna de productiepublicatie voor lezers en redactie.</p>
+        @if (pr.draft) {
+          <p>De PR gaat eerst uit concept. Als GitHub nog goedkeuring of controles vereist, blijft de PR open.</p>
+        }
+        <p><a [href]="github+'/pull/'+pr.number+'/files'" target="_blank" rel="noopener noreferrer">Wijzigingen controleren ↗</a></p>
+        <div class="controls">
+          <button (click)="confirming.set(null)">Annuleren</button>
+          <button class="publish" [disabled]="!online() || busy() || target() !== pr" (click)="publish()">Ja, publiceer</button>
+        </div>
+      } @else if (closing(); as issue) {
         <h3>Issue #{{issue.number}} sluiten?</h3>
         <p>{{issue.title}}</p>
         <p>Hiermee sluit je het issue zonder de studie te wijzigen. Een bestaande pull request blijft open.</p>
@@ -47,8 +59,30 @@
         } @else if (run()) {
           <p><a [href]="run()" target="_blank" rel="noopener noreferrer">Bouw op GitHub volgen ↗</a></p>
         }
+        @if (publication.error()) {
+          <p role="alert">Publicatiestatus onbekend. Controleer je GitHub-rechten en kies Vernieuwen.</p>
+        } @else if (publication.hasValue()) {
+          @let status = publication.value();
+          <p role="status">
+            @if (status.ready) {
+              <strong>Testversie geslaagd</strong> · {{status.branch}} ({{status.sha.slice(0,8)}})
+              <a [href]="testSite" target="_blank" rel="noopener noreferrer">Testversie bekijken ↗</a>
+            } @else {
+              {{status.message}}
+            }
+            @if (status.number) {
+              <a [href]="github+'/pull/'+status.number" target="_blank" rel="noopener noreferrer">PR #{{status.number}} ↗</a>
+            }
+            @if (status.run) {
+              <a [href]="github+'/actions/runs/'+status.run" target="_blank" rel="noopener noreferrer">Bouwdetails ↗</a>
+            }
+          </p>
+        } @else if (publication.isLoading()) {
+          <p role="status">Testversie en pull request controleren…</p>
+        }
         <div class="controls">
           <button class="primary" [disabled]="!online() || busy() || !canBuild()" (click)="checkSelection()">Testversie bouwen</button>
+          <button class="publish" [disabled]="!online() || busy() || !target()" (click)="confirming.set(target())">Publiceer</button>
           <button [disabled]="!online() || busy()" (click)="load(page())">Vernieuwen</button>
         </div>
         <p>Kies voorstellen met <strong>{{label}}</strong>. Controleer de selectie voor je start.

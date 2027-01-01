@@ -1,4 +1,5 @@
 import { batchLimit, issueHash, parseIssue, previewLabel, repository } from '../src/review.ts';
+import { publication } from './publiceren.js';
 
 const repo = 'repos/'+repository+'/';
 const openIssues = repo+'issues?state=open&sort=created&direction=asc';
@@ -104,6 +105,7 @@ export async function desk(request,github,shared) {
   const url = new URL(request.url);
   const approvals = (numbers,hash)=>shared('/approvals',{numbers,hash});
   if (request.method === 'GET') {
+    if (url.pathname === '/api/redactie/publication') return publication(github,shared);
     if (url.pathname === '/api/redactie/preview') return activePreview(github,shared);
     const page = url.searchParams.get('page') ?? '1';
     if (!/^[1-9]\d{0,4}$/.test(page)) return error(400,'Ongeldige pagina.');
@@ -118,6 +120,7 @@ export async function desk(request,github,shared) {
     return error(400,'Ongeldige aanvraag.');
   }
   if (data?.action === 'preview') return startPreview(github,shared,data.selection);
+  if (data?.action === 'publish') return publication(github,shared,data);
   const {number,action} = data ?? {};
   if (!Number.isSafeInteger(number) || number < 1 || !['add','remove','close'].includes(action)) {
     return error(400,'Ongeldige actie of ongeldig issuenummer.');
