@@ -12,10 +12,14 @@ export function validReadingValue(key:string, value:unknown):value is string {
   return /^inhoud\/(?:[a-z0-9-]+\/){0,2}[a-z0-9-]+\.html$/.test(value);
 }
 
-export function readingBackup(values:ReadonlyMap<string,string>) {
+export function readingBackup(values:ReadonlyMap<string,string>, now = new Date()) {
   const personal = [...values].filter(([key,value])=>validReadingValue(key,value));
   const data = {thema:'dag',grootte:'19',...Object.fromEntries(personal)};
-  const file = new Blob([JSON.stringify({format:backupFormat,data})],{type:'application/json'});
+  const pad = (value:number) => String(value).padStart(2,'0');
+  const date = now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate());
+  const time = pad(now.getHours())+pad(now.getMinutes())+pad(now.getSeconds());
+  const file = new File([JSON.stringify({format:backupFormat,data})],
+    `berea-student-${date}-${time}.json`,{type:'application/json'});
   if (file.size > backupLimit) throw Error('De leesgegevens zijn te groot om te exporteren.');
   return file;
 }
@@ -29,16 +33,19 @@ export async function readBackup(file:Blob) {
   } catch {
     throw invalid;
   }
-  if (!backup || typeof backup !== 'object' || Object.keys(backup).length !== 2
+  if (!backup || typeof backup !== 'object'
     || !('format' in backup) || !('data' in backup)
-    || backup.format !== backupFormat || !backup.data || typeof backup.data !== 'object'
+    || typeof backup.format !== 'string'
+    || ![backupFormat,'berea-leesgegevens-v0','berea-leesgegevens'].includes(backup.format)
+    || !backup.data || typeof backup.data !== 'object'
     || Array.isArray(backup.data)) throw invalid;
   const entries = Object.entries(backup.data);
   const values = new Map<string,string>();
-  for (const [key,value] of entries) {
-    if (!validReadingValue(key,value)) throw invalid;
-    values.set(key,value);
+  for (const [key,raw] of entries) {
+    const value = typeof raw === 'number' && (key === 'grootte' || key.startsWith('positie:'))
+      ? String(raw) : raw;
+    if (validReadingValue(key,value)) values.set(key,value);
   }
-  if (!values.size) throw invalid;
-  return values;
+  if (!values.size) throw Error('Geen bruikbare leesgegevens gevonden in dit bestand.');
+  return {values,skipped:entries.length-values.size};
 }

@@ -6,6 +6,7 @@ import { Content, Study, Subject } from './inhoud';
 import { readingKey, resolveRoute, startRoute, studyRoute } from './leesplek';
 import { Installation } from './installatie';
 import { ReadingData } from './leesgegevens';
+import { readBackup } from './leesbestand';
 import { Review } from './review-component';
 import { Redactie } from './redactie-component';
 
@@ -18,7 +19,7 @@ import { Redactie } from './redactie-component';
 })
 class App {
   readonly personal = inject(ReadingData);
-  readonly importing = signal(false);
+  readonly backupAction = signal<'share' | 'import' | null>(null);
   readonly backupError = signal('');
   readonly reviewing = signal<'text' | 'html' | null>(null);
   readonly deskOpen = signal(Review.editorSite && new URLSearchParams(location.search).has('redactie'));
@@ -212,24 +213,58 @@ class App {
     this.personal.set('thema',this.dark() ? 'nacht' : 'dag');
   }
 
-  exportData() {
+  async exportData(action:'download' | 'share') {
+    if (this.backupAction()) return;
     this.backupError.set('');
     this.save();
+    let file:File;
     try {
-      this.personal.download();
-    } catch {
-      this.backupError.set('Exporteren is mislukt. Controleer of je browser downloads toestaat.');
+      file = this.personal.backup();
+    } catch (error) {
+      this.backupError.set(error instanceof Error ? error.message : 'De back-up kon niet worden gemaakt.');
+      return;
+    }
+    try {
+      if (action === 'download') {
+        const link = document.createElement('a');
+        link.download = file.name;
+        link.href = URL.createObjectURL(file);
+        window.setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+        link.click();
+        return;
+      }
+      const data = {files:[file]};
+      if (!navigator.share || !navigator.canShare?.(data)) {
+        this.backupError.set('Deze browser kan dit bestand niet delen. Kies Exporteren en deel het opgeslagen bestand.');
+        return;
+      }
+      this.backupAction.set('share');
+      await navigator.share(data);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      this.backupError.set(action === 'share' ? 'Delen is mislukt. Kies Exporteren en deel het opgeslagen bestand.'
+        : 'Exporteren is mislukt. Controleer of je browser downloads toestaat.');
+    } finally {
+      this.backupAction.set(null);
     }
   }
 
   async importData(file:File | undefined) {
-    if (!file || this.importing()) return;
-    this.importing.set(true);
+    if (!file || this.backupAction()) return;
+    this.backupAction.set('import');
     this.backupError.set('');
     try {
-      await this.personal.restore(file);
+      const {values,skipped} = await readBackup(file);
+      if (skipped) {
+        const message = `Bruikbare gegevens: ${values.size}. Overgeslagen: ${skipped}. Wil je de bruikbare gegevens importeren?`;
+        if (!window.confirm(message)) {
+          this.backupAction.set(null);
+          return;
+        }
+      }
+      await this.personal.restore(values);
     } catch (error) {
-      this.importing.set(false);
+      this.backupAction.set(null);
       this.backupError.set(error instanceof Error && error.name === 'Error' ? error.message
         : 'Importeren is mislukt. Controleer de beschikbare opslagruimte.');
       return;
