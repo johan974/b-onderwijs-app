@@ -1,17 +1,7 @@
 import { Injectable, signal } from '@angular/core';
+import { readBackup, readingBackup, validReadingValue } from './leesbestand';
 
 const storeName = 'persoonlijk';
-const keys = /^(thema|rubriek|grootte|onderwerpen|laatste-studie|(?:verder|series)\/[a-z0-9-]+|(?:gelezen|positie):inhoud\/(?:[a-z0-9-]+\/){0,2}[a-z0-9-]+\.html)$/;
-
-function valid(key:string, value:string) {
-  if (!keys.test(key) || typeof value !== 'string') return false;
-  if (key === 'thema') return value === 'dag' || value === 'nacht';
-  if (key === 'rubriek') return /^[a-z0-9-]+$/.test(value);
-  if (key === 'grootte') return Number.isInteger(+value) && +value >= 16 && +value <= 30;
-  if (key.startsWith('positie:')) return /^\d{1,8}$/.test(value);
-  if (key.startsWith('gelezen:')) return value === 'ja';
-  return /^inhoud\/(?:[a-z0-9-]+\/){0,2}[a-z0-9-]+\.html$/.test(value);
-}
 
 function legacyValues(prefix:string) {
   const values = new Map<string,string>();
@@ -21,7 +11,7 @@ function legacyValues(prefix:string) {
       if (!name?.startsWith(prefix)) continue;
       const key = name.slice(prefix.length);
       const value = localStorage.getItem(name);
-      if (value && valid(key,value)) values.set(key,value);
+      if (value && validReadingValue(key,value)) values.set(key,value);
     }
   } catch {
     // Browsers can deny localStorage separately from IndexedDB.
@@ -96,7 +86,7 @@ export class ReadingData {
         const rows = store.getAll();
         rows.onsuccess = () => {
           for (const {key,value} of rows.result) {
-            if (valid(key,value)) this.values.set(key,value);
+            if (validReadingValue(key,value)) this.values.set(key,value);
           }
           for (const [key,value] of old) {
             if (!this.values.has(key)) store.put({key,value});
@@ -126,8 +116,36 @@ export class ReadingData {
     return this.values.get(key) ?? '';
   }
 
+  download() {
+    const file = readingBackup(this.values);
+    const link = document.createElement('a');
+    link.download = 'berea-leesgegevens-'+new Date().toISOString().slice(0,10)+'.json';
+    link.href = URL.createObjectURL(file);
+    link.click();
+    window.setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  }
+
+  async restore(file:File) {
+    const database = this.database;
+    if (!database || this.temporary()) throw Error('Importeren vereist toegang tot de opslag van je browser.');
+    const entries = await readBackup(file);
+
+    // Merge read markers and overwrite only keys supplied by this backup.
+    await new Promise<void>((resolve,reject)=>{
+      const tx = database.transaction(storeName,'readwrite');
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+      const store = tx.objectStore(storeName);
+      try {
+        for (const [key,value] of entries) store.put({key,value});
+      } catch {
+        tx.abort();
+      }
+    });
+  }
+
   set(key:string,value:string) {
-    if (this.get(key) === value || (value && !valid(key,value))) return;
+    if (this.get(key) === value || (value && !validReadingValue(key,value))) return;
     if (value) this.values.set(key,value);
     else this.values.delete(key);
     if (!this.database || this.temporary()) return;

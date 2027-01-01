@@ -1,19 +1,24 @@
 import { batchLimit, github } from './review';
 
-export interface DeskIssue {
+export interface Approval {
   number: number;
+  hash: string;
+}
+
+export interface DeskIssue extends Approval {
+  approved?: boolean;
   title: string;
   author: string;
   labels: string[];
   ready: boolean;
-  change?: {path:string; old:string; replacement:string};
+  change?: {path:string; old:string; replacement:string; html?:boolean};
   description?: string;
 }
 
 export type Decision = 'add' | 'remove' | 'close';
 export const builds = github+'/actions/workflows/review.yml';
 
-type Mutation = {action:Decision; number:number} | {action:'preview'; numbers:number[]};
+type Mutation = {action:Decision; number:number; hash:string} | {action:'preview'; selection:Approval[]};
 
 async function request(query:string, signal:AbortSignal, body?:Mutation) {
   const response = await fetch('/api/redactie'+query,{
@@ -29,11 +34,16 @@ async function request(query:string, signal:AbortSignal, body?:Mutation) {
   return result;
 }
 
+function validApproval(item:Approval) {
+  return Number.isSafeInteger(item?.number) && item.number > 0 && typeof item.hash === 'string' && /^[a-f0-9]{64}$/.test(item.hash);
+}
+
 function validIssue(item:DeskIssue) {
-  return Number.isSafeInteger(item?.number) && item.number > 0 && typeof item.title === 'string'
+  return validApproval(item) && typeof item.title === 'string' && (!item.ready || typeof item.approved === 'boolean')
     && typeof item.author === 'string' && typeof item.ready === 'boolean'
     && Array.isArray(item.labels) && item.labels.every(label=>typeof label === 'string')
-    && (item.change ? typeof item.change.path === 'string' && typeof item.change.old === 'string'
+    && (item.change ? (item.change.html === undefined || item.change.html === true)
+      && typeof item.change.path === 'string' && typeof item.change.old === 'string'
       && typeof item.change.replacement === 'string' : typeof item.description === 'string');
 }
 
@@ -43,19 +53,18 @@ export async function listIssues(page:number, signal:AbortSignal):Promise<{issue
   return data;
 }
 
-export async function changeIssue(action:Decision, number:number, signal:AbortSignal) {
-  await request('',signal,{action,number});
+export async function changeIssue(action:Decision, {number,hash}:DeskIssue, signal:AbortSignal) {
+  await request('',signal,{action,number,hash});
 }
 
-export async function selectedIssues(signal:AbortSignal):Promise<number[]> {
-  const {numbers} = await request('/batch',signal);
-  if (!Array.isArray(numbers) || numbers.length > batchLimit ||
-      !numbers.every(n=>Number.isSafeInteger(n) && n > 0)) throw Error();
-  return numbers;
+export async function selectedIssues(signal:AbortSignal):Promise<Approval[]> {
+  const {selection} = await request('/batch',signal);
+  if (!Array.isArray(selection) || selection.length > batchLimit || !selection.every(validApproval)) throw Error();
+  return selection;
 }
 
-export async function startPreview(numbers:number[],signal:AbortSignal) {
-  const {run} = await request('',signal,{action:'preview',numbers});
+export async function startPreview(selection:Approval[],signal:AbortSignal) {
+  const {run} = await request('',signal,{action:'preview',selection});
   if (run === undefined) return builds;
   if (!Number.isSafeInteger(run) || run <= 0) throw Error();
   return github+'/actions/runs/'+run;

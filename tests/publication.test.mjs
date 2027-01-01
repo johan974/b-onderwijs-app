@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { Editor } from '../worker/index.js';
-import { issueFields, previewLabel, repository } from '../src/review.ts';
-import { parseIssue } from '../tools/review.mjs';
+import { issueFields, issueHash, previewLabel, repository } from '../src/review.ts';
+import { approvedChange, approvedHashes, parseIssue } from '../tools/review.mjs';
 import { pendingFor, publish } from '../src/publication.ts';
 
 const origin = 'https://redactie.example.workers.dev';
@@ -22,7 +22,8 @@ test('Alleen expliciet ingeplande voorstellen van de aangemelde redacteur worden
 function setup(t, userId=42, api) {
   const values = new Map();
   const storage = {
-    get:async k=>values.get(k), put:async (k,v)=>values.set(k,v), delete:async k=>values.delete(k),
+    get:async k=>Array.isArray(k) ? new Map(k.map(key=>[key,values.get(key)])) : values.get(k),
+    put:async (k,v)=>values.set(k,v), delete:async k=>values.delete(k),
     getAlarm:async()=>null, setAlarm:async()=>{},
     transaction:async fn=>fn(storage)
   };
@@ -37,7 +38,12 @@ function setup(t, userId=42, api) {
     }}
   };
   const editor = new Editor({storage},env);
-  env.EDITORS = {idFromName:id=>id,get:()=>({fetch:(url,init)=>editor.fetch(new Request(url,init))})};
+  const approvals = new Editor({storage},env);
+  env.EDITORS = {idFromName:id=>id,get:id=>({fetch:(url,init)=>{
+    const request = new Request(url,init);
+    assert.equal(new URL(request.url).pathname === '/approvals',id === 'approvals');
+    return (id === 'approvals' ? approvals : editor).fetch(request);
+  }})};
   const issues = [];
   let cookie = '';
   let challenge;
@@ -94,7 +100,7 @@ const apiRoot = 'https://api.github.com/repos/'+repository+'/';
 
 test('Een zichtbaar redactiescherm of geraden ID verleent geen beheerrechten',async t=>{
   const {call,login,env} = setup(t);
-  const preview = {action:'preview',numbers:[12]};
+  const preview = {action:'preview',selection:[{number:12,hash:'0'.repeat(64)}]};
   assert.equal((await call('redactie')).status,401);
   env.REVIEWER_IDS = '42';
   assert.equal((await call('redactie',preview,origin,'__Host-berea=42.'+'a'.repeat(64))).status,401);
@@ -144,6 +150,7 @@ test('Wijzig uitsluitend het testlabel of sluit één open issue, ook bij handma
   const {call,login,env} = setup(t,42,(url,options)=>{
     const path = apiRoot+'issues/12';
     const body = options.body && JSON.parse(options.body);
+    if (url.startsWith(apiRoot+'issues?')) return Response.json([current]);
     assert.ok(url.startsWith(path));
     if (options.method === 'GET') return Response.json(current);
     calls.push([options.method,url,body]);
@@ -156,17 +163,23 @@ test('Wijzig uitsluitend het testlabel of sluit één open issue, ook bij handma
   for (const data of [{action:'close',number:'12/labels'},{action:'patch',number:12},{action:'close',number:0}]) {
     assert.equal((await call('redactie',data)).status,400);
   }
-  const act = action=>call('redactie',{action,number:12,label:'admin',repo:'other'});
+  const hash = await issueHash(proposal);
+  const act = action=>call('redactie',{action,number:12,hash,label:'admin',repo:'other'});
   current = {...proposal,pull_request:{}};
   assert.equal((await act('close')).status,409);
   current = {...proposal,state:'closed'};
   assert.equal((await act('add')).status,409);
   current = {...proposal,body:'Onvolledig'};
   assert.equal((await act('add')).status,422);
+  current = {...proposal,body:proposal.body.replace(draft.replacement,'<p>Anders.</p>')};
+  assert.equal((await act('add')).status,409);
   current = proposal;
+  assert.equal((await call('redactie',{action:'add',number:12})).status,409);
   assert.equal((await act('add')).status,200);
   current = ready;
+  assert.equal((await (await call('redactie')).json()).issues[0].approved,true);
   assert.equal((await act('remove')).status,200);
+  assert.equal((await (await call('redactie')).json()).issues[0].approved,false);
   assert.equal((await act('close')).status,200);
   assert.deepEqual(calls,[
     ['POST',apiRoot+'issues/12/labels',{labels:[previewLabel]}],
@@ -177,8 +190,11 @@ test('Wijzig uitsluitend het testlabel of sluit één open issue, ook bij handma
 
 test('Alleen de bevestigde, actuele selectie start de vaste testworkflow één keer',async t=>{
   const starts = [];
-  let queue = [ready,{...ready,number:4}];
-  const {call,login,env} = setup(t,42,(url,options)=>{
+  const hash = await issueHash(ready);
+  const fourth = {...ready,number:4};
+  const selection = [{number:4,hash:await issueHash(fourth)},{number:12,hash}];
+  let queue = [ready,fourth];
+  const {call,login,env,storage} = setup(t,42,(url,options)=>{
     if (options.method === 'GET') {
       assert.equal(new URL(url).searchParams.get('labels'),previewLabel);
       return Response.json(queue);
@@ -188,29 +204,36 @@ test('Alleen de bevestigde, actuele selectie start de vaste testworkflow één k
   });
   env.REVIEWER_IDS = '42';
   await login();
-  const start = numbers=>call('redactie',{action:'preview',numbers,ref:'feature/anders',workflow:'build.yml'});
-  assert.deepEqual(await (await call('redactie/batch')).json(),{numbers:[4,12]});
+  const start = selection=>call('redactie',{action:'preview',selection,ref:'feature/anders',workflow:'build.yml'});
+  assert.equal((await call('redactie/batch')).status,409);
+  for (const item of selection) await storage.put('approval:'+item.number,item.hash);
+  assert.deepEqual(await (await call('redactie/batch')).json(),{selection});
   assert.equal((await start([])).status,400);
-  assert.equal((await start([4])).status,409);
+  assert.equal((await start(selection.slice(0,1))).status,409);
   queue = [{...ready,title:'Geen voorstel'}];
-  assert.equal((await start([12])).status,422);
+  assert.equal((await start(selection.slice(1))).status,422);
+  queue = [{...ready,body:ready.body.replace(draft.replacement,'<p>Anders.</p>')}];
+  assert.equal((await start(selection.slice(1))).status,409);
   queue = [ready];
-  assert.deepEqual(await (await start([12])).json(),{run:772});
-  assert.equal((await start([12])).status,429);
+  assert.equal((await start([{number:12,hash:'0'.repeat(64)}])).status,409);
+  assert.deepEqual(await (await start(selection.slice(1))).json(),{run:772});
+  assert.equal((await start(selection.slice(1))).status,429);
   assert.deepEqual(starts,[[apiRoot+'actions/workflows/review.yml/dispatches','POST',
-    {ref:'master',inputs:{expected_issues:'12'}}]]);
+    {ref:'master',inputs:{expected_issues:'12:'+hash}}]]);
 });
 
 test('Een onzekere workflowaanvraag wordt niet nog eens verzonden',async t=>{
   let count = 0;
-  const {call,login,env} = setup(t,42,(_,options)=>{
+  const {call,login,env,storage} = setup(t,42,(_,options)=>{
     if (options.method === 'GET') return Response.json([ready]);
     count++;
     throw Error('Verbinding weg');
   });
   env.REVIEWER_IDS = '42';
   await login();
-  const data = {action:'preview',numbers:[12]};
+  const hash = await issueHash(ready);
+  await storage.put('approval:12',hash);
+  const data = {action:'preview',selection:[{number:12,hash}]};
   assert.equal((await call('redactie',data)).status,503);
   assert.equal((await call('redactie',data)).status,429);
   assert.equal(count,1);
@@ -224,8 +247,8 @@ test('Geen testversie bij te veel gelabelde voorstellen of een gewijzigde select
   env.REVIEWER_IDS = '42';
   await login();
   assert.equal((await call('redactie/batch')).status,422);
-  assert.equal((await call('redactie',{action:'preview',numbers:[12]})).status,422);
-  assert.equal((await call('redactie',{action:'preview',numbers:['12']})).status,400);
+  assert.equal((await call('redactie',{action:'preview',selection:[{number:12,hash:'0'.repeat(64)}]})).status,422);
+  assert.equal((await call('redactie',{action:'preview',selection:[{number:'12',hash:''}]})).status,400);
 });
 
 test('Bij geweigerde GitHub-toegang blijft de servertekst privé', async t=>{
@@ -334,4 +357,19 @@ test('De browser accepteert alleen een bevestigd issuenummer',async t=>{
   }
   send.mock.mockImplementation(async()=>{throw Error('offline');});
   assert.equal(await publish(draft),'unknown');
+});
+
+test('De workflow verwerkt uitsluitend de goedgekeurde versie van het opgehaalde issue',async ()=>{
+  const hash = await issueHash(ready);
+  const expected = '12:'+hash;
+  for (const input of [undefined,'','12','12:','13:'+hash,expected+','+expected]) {
+    assert.throws(()=>approvedHashes(['12'],input),/Redactie/);
+  }
+  const approval = approvedHashes(['12'],expected).get('12');
+  assert.deepEqual(await approvedChange('12',ready,approval),parseIssue(ready));
+  await assert.rejects(approvedChange('12',proposal,approval),/label/);
+  for (const changed of [{title:ready.title+'!'},{body:ready.body+'!'},
+      {body:ready.body.replace(draft.replacement,'<p>Anders.</p>')},{number:13}]) {
+    await assert.rejects(approvedChange('12',{...ready,...changed},approval),/gewijzigd/);
+  }
 });
