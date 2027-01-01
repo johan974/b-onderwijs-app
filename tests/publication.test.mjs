@@ -127,10 +127,11 @@ async function reviewSetup(t) {
   };
   const writes = [];
   const {call,env,login} = setup(t,42,(url,options)=>{
-    if (url.startsWith(testSite)) return Response.json({revision:state.revision});
+    if (url.startsWith(testSite)) return state.pagesError ?? Response.json({revision:state.revision});
     if (url === 'https://api.github.com/graphql') {
       const {query,variables} = JSON.parse(options.body);
       if (query.startsWith('query')) {
+        if (state.graphError) return state.graphError.clone();
         return Response.json({data:{repository:{viewerPermission:state.permission,
           pullRequests:{pageInfo:{hasNextPage:false},nodes:state.open}}}});
       }
@@ -144,7 +145,7 @@ async function reviewSetup(t) {
     if (url.startsWith(previewRuns)) return Response.json({workflow_runs:[run]});
     if (url.startsWith(apiRoot+'actions/workflows/build.yml/runs?')) return Response.json({workflow_runs:state.pushes});
     if (url.startsWith(apiRoot+'compare/')) return Response.json({behind_by:0,status:'ahead'});
-    if (url === apiRoot+'actions/runs/100/jobs') return Response.json({jobs:[deploy]});
+    if (url === apiRoot+'actions/runs/100/jobs') return state.jobsError ?? Response.json({jobs:[deploy]});
     if (url === apiRoot+'pulls/72/merge' && options.method === 'PUT') {
       writes.push(JSON.parse(options.body));
       return Response.json({merged:state.merged});
@@ -190,6 +191,42 @@ test('Een mislukte, verouderde of onbevestigde testversie kan nooit worden gepub
   assert.equal((await merge({sha:'c'.repeat(40)})).status,409);
   assert.equal((await merge({base:'c'.repeat(40)})).status,409);
   assert.equal((await merge({number:'72/merge'})).status,400);
+  assert.deepEqual(writes,[]);
+});
+
+test('Een ontbrekend GitHub-recht toont de bouw en de mislukte controle, zonder publicatie',async t=>{
+  const {state,status,merge,writes} = await reviewSetup(t);
+  state.graphError = Response.json({
+    errors:[{type:'FORBIDDEN',path:['repository','pullRequests','nodes',0,'commits','nodes',0,'commit','statusCheckRollup'],message:'private-token'}],
+    data:{repository:{viewerPermission:'WRITE',pullRequests:{pageInfo:{hasNextPage:false},nodes:state.open}}}
+  });
+  const result = await status();
+  assert.equal(result.ready,false);
+  assert.equal(result.run,100);
+  assert.match(result.message,/testbouw geslaagd/i);
+  assert.match(result.message,/Checks en Commit statuses/);
+  assert.doesNotMatch(result.message,/private-token/);
+  assert.equal((await merge()).status,409);
+  assert.deepEqual(writes,[]);
+  state.graphError = null;
+  assert.equal((await status()).ready,true);
+});
+
+test('Vernieuwen onderscheidt de testsite, de sessie en de publicatiestappen',async t=>{
+  const {state,status,writes} = await reviewSetup(t);
+  state.pagesError = new Response('private-token',{status:404});
+  const pages = await status();
+  assert.equal(pages.ready,false);
+  assert.match(pages.message,/testsite.*404/);
+  assert.doesNotMatch(pages.message,/private-token/);
+  state.pagesError = null;
+  state.graphError = new Response(null,{status:401});
+  assert.match((await status()).message,/opnieuw aan/);
+  state.graphError = null;
+  state.jobsError = new Response(null,{status:403});
+  const jobs = await status();
+  assert.equal(jobs.ready,false);
+  assert.match(jobs.message,/stappen.*403/);
   assert.deepEqual(writes,[]);
 });
 
