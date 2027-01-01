@@ -18,6 +18,8 @@ import { Redactie } from './redactie-component';
 })
 class App {
   readonly personal = inject(ReadingData);
+  readonly importing = signal(false);
+  readonly backupError = signal('');
   readonly reviewing = signal<'text' | 'html' | null>(null);
   readonly deskOpen = signal(Review.editorSite && new URLSearchParams(location.search).has('redactie'));
   readonly content = inject(Content);
@@ -208,6 +210,34 @@ class App {
   toggleDark() {
     this.dark.update(n => !n);
     this.personal.set('thema',this.dark() ? 'nacht' : 'dag');
+  }
+
+  exportData() {
+    this.backupError.set('');
+    this.save();
+    try {
+      this.personal.download();
+    } catch {
+      this.backupError.set('Exporteren is mislukt. Controleer of je browser downloads toestaat.');
+    }
+  }
+
+  async importData(file:File | undefined) {
+    if (!file || this.importing()) return;
+    this.importing.set(true);
+    this.backupError.set('');
+    try {
+      await this.personal.restore(file);
+    } catch (error) {
+      this.importing.set(false);
+      this.backupError.set(error instanceof Error && error.name === 'Error' ? error.message
+        : 'Importeren is mislukt. Controleer de beschikbare opslagruimte.');
+      return;
+    }
+    // Prevent pagehide from overwriting the imported position with the old page's scroll offset.
+    this.scrollKey = '';
+    history.replaceState(history.state,'',location.pathname);
+    location.reload();
   }
 
   toggleReview(mode: 'text' | 'html' | null) {

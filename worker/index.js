@@ -103,7 +103,7 @@ async function route(request,env) {
   const id = key.split('.')[0];
   if (!approved(env,id) || !/^\d+\.[a-f0-9]{64}$/.test(key)) return result(401);
   if (action === 'POST /api/issues' && Number(request.headers.get('Content-Length')) > 60000) return result(413);
-  if (action === 'POST /api/redactie' && Number(request.headers.get('Content-Length')) > 1024) return result(413);
+  if (action === 'POST /api/redactie' && Number(request.headers.get('Content-Length')) > 3072) return result(413);
   return editor(env,id).fetch(request);
 }
 
@@ -164,6 +164,18 @@ export class Editor {
 
   async fetch(request) {
     const path = new URL(request.url).pathname;
+    // Internal only. All reviewers use the same object, independent of their session.
+    if (path === '/approvals') {
+      const {numbers,hash} = await request.json();
+      const keys = numbers.map(number=>'approval:'+number);
+      if (hash === undefined) {
+        const saved = await this.storage.get(keys);
+        return result(200,keys.map(key=>saved.get(key) ?? null));
+      }
+      if (hash === null) await this.storage.delete(keys[0]);
+      else await this.storage.put(keys[0],hash);
+      return result(200);
+    }
     if (path === '/session') {
       const {key,token,expires} = await request.json();
       if (await this.storage.getAlarm() === null) await this.storage.setAlarm(expires);
@@ -178,7 +190,14 @@ export class Editor {
     if (path === '/api/session') return result(200,reviewer ? {id,reviewer} : {id});
     if (path === '/api/redactie' || path === '/api/redactie/batch') {
       if (!reviewer) return result(403);
-      return desk(request,this.storage,(path,body,method)=>github(path,session.token,body,method));
+      const approvals = async (numbers,hash) => {
+        const response = await editor(this.env,'approvals').fetch(this.env.ORIGIN+'/approvals',{
+          method:'POST',body:JSON.stringify({numbers,hash})
+        });
+        if (!response.ok) throw Error();
+        return response.json();
+      };
+      return desk(request,this.storage,(path,body,method)=>github(path,session.token,body,method),approvals);
     }
     if (path === '/api/logout') {
       await this.storage.delete('session:'+key);

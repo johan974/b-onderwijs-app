@@ -31,7 +31,7 @@
           </a>
         }
       </nav>
-      <a href="#introductie">Berea gemeente<small>{{activeTheme()?.title || 'Onderwerpen'}}{{preview ? ' · Test' : ''}}</small></a>
+      <a href="#introductie">Berea student<small>{{activeTheme()?.title || 'Onderwerpen'}}{{preview ? ' · Test' : ''}}</small></a>
       @if (review.editorSite) {
         <button class="plain editor-star" aria-label="Redactie openen" title="Redactie" aria-haspopup="dialog" (click)="deskOpen.set(true)">★</button>
       }
@@ -262,6 +262,9 @@
         [href]="'#'+menuRoute(label)"
         (click)="openMenuLink($event,drawer)">{{label}}<svg><use href="#pijl"/></svg></a>
     }
+    <button (click)="drawer.close();backupError.set('');backup.showModal()" aria-haspopup="dialog">
+      <svg><use href="#boek"/></svg>Mijn leesgegevens
+    </button>
     <button (click)="drawer.close();review.openList()"><svg><use href="#pen"/></svg>Mijn voorstellen ({{review.drafts().length}})</button>
     @if (review.editorSite) {
       <button (click)="drawer.close();deskOpen.set(true)" aria-haspopup="dialog"><span aria-hidden="true">★</span>Redactie</button>
@@ -269,6 +272,30 @@
     <button (click)="drawer.close();info.showModal()" aria-haspopup="dialog"><span aria-hidden="true">ⓘ</span>Info</button>
     <button (click)="toggleDark()"><svg><use [attr.href]="dark() ? '#zon':'#maan'"/></svg>{{dark() ? 'Dagstand' : 'Nachtstand'}}</button>
     @if (!pwa.installed()) { <button (click)="drawer.close();pwa.install(help)"><svg><use href="#installeer"/></svg>App installeren</button> }
+  </section>
+</dialog>
+<dialog #backup aria-labelledby="backup-title" class="backup" (cancel)="importing() && $event.preventDefault()"
+  (click)="!importing() && $event.target===backup && backup.close()">
+  <section>
+    <div class="rowhead">
+      <h2 id="backup-title">Mijn leesgegevens</h2>
+      <button class="plain" aria-label="Leesgegevens sluiten" [disabled]="importing()" (click)="backup.close()"><svg><use href="#kruis"/></svg></button>
+    </div>
+    <h3>Exporteren</h3>
+    <p>Bewaar je dag- of nachtstand, tekstgrootte, leesplekken en gelezen studies in een JSON-bestand. Je voorstellen worden niet meegenomen.</p>
+    <button class="primary" [disabled]="importing()" (click)="exportData()">Exporteren</button>
+    <h3>Importeren</h3>
+    @if (personal.temporary()) {
+      <p>Sta opslag in je browser toe om leesgegevens te importeren.</p>
+    } @else {
+      <p>Gelezen studies worden samengevoegd. Instellingen en leesplekken uit het bestand krijgen voorrang. Na de import opent de app opnieuw bij je laatste studie.</p>
+      <input #file type="file" accept=".json,application/json" aria-label="Bestand met leesgegevens"
+        [disabled]="importing()" (change)="backupError.set('')">
+      <button class="primary" [disabled]="importing() || !file.files?.length" (click)="importData(file.files?.[0])">
+        {{importing() ? 'Bezig met importeren…' : 'Importeren'}}
+      </button>
+    }
+    @if (backupError()) { <p role="alert">{{backupError()}}</p> }
   </section>
 </dialog>
 <dialog #bible aria-labelledby="ref" class="passage" (click)="($event.target===bible) && bible.close()">
