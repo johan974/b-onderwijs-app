@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readBackup, readingBackup } from '../src/leesbestand.ts';
+import { readBackup, readingBackup, shareBackup } from '../src/leesbestand.ts';
 
 test('Leesgegevens gaan mee naar een ander apparaat zonder voorstellen of sessies',async ()=>{
   const path = 'inhoud/studies/geloof/deel-1.html';
@@ -17,6 +17,47 @@ test('Leesgegevens gaan mee naar een ander apparaat zonder voorstellen of sessie
   assert.deepEqual(await readBackup(file),{values:personal,skipped:0});
   const defaults = await readBackup(readingBackup(new Map()));
   assert.deepEqual(Object.fromEntries(defaults.values),{thema:'dag',grootte:'19'});
+});
+
+test('Delen gebruikt een importeerbaar tekstbestand, ook als de browser JSON ten onrechte accepteert',async ()=>{
+  const original = readingBackup(new Map([['grootte','24'],['session','privé']]),new Date(2027,0,3,4,5,6));
+  const shared = [];
+  await shareBackup(original,{
+    canShare:()=>true,
+    async share({files}) {
+      assert.equal(files.length,1);
+      const [file] = files;
+      assert.equal(file.type,'text/plain');
+      shared.push(file);
+    }
+  });
+  assert.equal(shared.length,1);
+  assert.equal(shared[0].name,original.name.replace('.json','.txt'));
+  assert.equal(await shared[0].text(),await original.text());
+  assert.deepEqual(await readBackup(shared[0]),await readBackup(original));
+});
+
+test('Delen kiest alleen ondersteunde bestanden en opent het menu één keer bij annuleren',async ()=>{
+  const file = readingBackup(new Map());
+  const sent = [];
+  const browser = {
+    canShare:({files})=>files[0].type==='application/json',
+    async share({files}) { sent.push(...files); }
+  };
+  await shareBackup(file,browser);
+  assert.deepEqual(sent,[file]);
+  assert.equal(shareBackup(file,{}),undefined);
+  assert.equal(shareBackup(file,{...browser,canShare:()=>false}),undefined);
+  assert.equal(sent.length,1);
+  const cancel = new DOMException('Geannuleerd','AbortError');
+  await assert.rejects(shareBackup(file,{
+    canShare:()=>true,
+    async share({files}) {
+      sent.push(...files);
+      throw cancel;
+    }
+  }),error=>error===cancel);
+  assert.equal(sent.length,2);
 });
 
 test('Oudere back-ups behouden bruikbare waarden en slaan onbekende gegevens over',async ()=>{
