@@ -1,5 +1,5 @@
-import { afterNextRender, effect, untracked, Component, DestroyRef, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
-import { changeIssue, type Approval, type Decision, type DeskIssue, listIssues, selectedIssues, startPreview, builds } from './redactie';
+import { afterNextRender, computed, effect, untracked, Component, DestroyRef, ElementRef, inject, input, output, resource, signal, viewChild } from '@angular/core';
+import { activePreview, changeIssue, type Approval, type Decision, type DeskIssue, listIssues, selectedIssues, startPreview, builds } from './redactie';
 import { github, previewLabel } from './review';
 
 @Component({
@@ -24,6 +24,11 @@ export class Redactie {
   readonly closing = signal<DeskIssue | null>(null);
   readonly selection = signal<Approval[]>([]);
   readonly run = signal('');
+  readonly preview = resource({
+    params:()=>this.online() && this.reviewer() ? true : undefined,
+    loader:({abortSignal})=>activePreview(abortSignal)
+  });
+  readonly canBuild = computed(()=>this.preview.hasValue() && !this.preview.isLoading() && !this.preview.value());
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('panel');
   private readonly controller = new AbortController();
   private readonly signal = this.controller.signal;
@@ -33,6 +38,11 @@ export class Redactie {
     afterNextRender(()=>this.dialog().nativeElement.showModal());
     effect(()=>{
       if (this.online() && this.reviewer()) untracked(()=>void this.load(1));
+    });
+    effect(onCleanup=>{
+      if (!this.preview.hasValue() || !this.preview.value() || this.preview.isLoading()) return;
+      const timer = window.setTimeout(()=>this.preview.reload(),15000);
+      onCleanup(()=>clearTimeout(timer));
     });
   }
 
@@ -57,6 +67,7 @@ export class Redactie {
   }
 
   load(page:number) {
+    this.preview.reload();
     return this.perform(async ()=>{
       const data = await listIssues(page,this.signal);
       if (this.signal.aborted) return;
@@ -79,6 +90,7 @@ export class Redactie {
   }
 
   checkSelection() {
+    if (!this.canBuild()) return;
     return this.perform(async ()=>{
       const selection = await selectedIssues(this.signal);
       if (this.signal.aborted) return;
@@ -90,12 +102,14 @@ export class Redactie {
 
   build() {
     const selection = this.selection();
-    if (!selection.length) return;
+    if (!selection.length || !this.canBuild()) return;
     return this.perform(async ()=>{
-      const url = await startPreview(selection,this.signal);
-      if (this.signal.aborted) return;
-      this.run.set(url);
-      this.message.set('Testversie aangevraagd. Volg de controles en de publicatie op GitHub.');
+      try {
+        const url = await startPreview(selection,this.signal);
+        if (!this.signal.aborted) this.run.set(url);
+      } finally {
+        if (!this.signal.aborted) this.preview.reload();
+      }
     });
   }
 }

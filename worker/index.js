@@ -94,7 +94,7 @@ async function route(request,env) {
   const action = request.method+' '+url.pathname;
   if (action === 'GET /api/login') return login(env,url.searchParams.has('redactie'));
   if (action === 'GET /api/callback') return callback(env,url.searchParams,cookies);
-  if (!['GET /api/session','GET /api/redactie','GET /api/redactie/batch'].includes(action)) {
+  if (!['GET /api/session','GET /api/redactie','GET /api/redactie/batch','GET /api/redactie/preview'].includes(action)) {
     if (!['POST /api/logout','POST /api/issues','POST /api/redactie'].includes(action) ||
         request.headers.get('Origin') !== env.ORIGIN ||
         request.headers.get('Content-Type') !== 'application/json') return result(403);
@@ -165,6 +165,15 @@ export class Editor {
   async fetch(request) {
     const path = new URL(request.url).pathname;
     // Internal only. All reviewers use the same object, independent of their session.
+    if (path === '/preview') {
+      // Bridge the interval between a dispatch and its appearance in GitHub Actions.
+      const reserved = await this.storage.transaction(async txn=>{
+        if ((await txn.get('previewAfter') ?? 0) > Date.now()) return true;
+        if (request.method === 'POST') await txn.put('previewAfter',Date.now()+30000);
+        return false;
+      });
+      return result(200,reserved);
+    }
     if (path === '/approvals') {
       const {numbers,hash} = await request.json();
       const keys = numbers.map(number=>'approval:'+number);
@@ -188,16 +197,16 @@ export class Editor {
     const id = key.split('.')[0];
     const reviewer = deskAccess(this.env,id);
     if (path === '/api/session') return result(200,reviewer ? {id,reviewer} : {id});
-    if (path === '/api/redactie' || path === '/api/redactie/batch') {
+    if (path === '/api/redactie' || path === '/api/redactie/batch' || path === '/api/redactie/preview') {
       if (!reviewer) return result(403);
-      const approvals = async (numbers,hash) => {
-        const response = await editor(this.env,'approvals').fetch(this.env.ORIGIN+'/approvals',{
-          method:'POST',body:JSON.stringify({numbers,hash})
+      const shared = async (route,data) => {
+        const response = await editor(this.env,'approvals').fetch(this.env.ORIGIN+route,{
+          method:data ? 'POST' : 'GET',body:JSON.stringify(data)
         });
         if (!response.ok) throw Error();
         return response.json();
       };
-      return desk(request,this.storage,(path,body,method)=>github(path,session.token,body,method),approvals);
+      return desk(request,(path,body,method)=>github(path,session.token,body,method),shared);
     }
     if (path === '/api/logout') {
       await this.storage.delete('session:'+key);
