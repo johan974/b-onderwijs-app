@@ -45,8 +45,9 @@ async function request(query:string, signal:AbortSignal, body?:Mutation) {
     body:body && JSON.stringify(body), cache:'no-store', redirect:'error',
     signal:AbortSignal.any([signal,AbortSignal.timeout(30000)])
   });
-  const result = await response.json();
   if (response.status === 401) throw Error('Je sessie is verlopen. Meld je opnieuw aan met GitHub.');
+  if (response.status === 503) throw Error('De redactieserver is tijdelijk niet beschikbaar. Probeer het later opnieuw.');
+  const result = await response.json();
   if (!response.ok) throw Error(typeof result?.message === 'string' ? result.message : 'Controleer je toegang tot Redactie.');
   if (!result || typeof result !== 'object' || Array.isArray(result)) throw Error();
   return result;
@@ -99,7 +100,16 @@ export async function startPreview(selection:Approval[],signal:AbortSignal) {
 }
 
 export async function publicationStatus(signal:AbortSignal):Promise<Blocked | PublishTarget> {
-  const data = await request('/publication',signal);
+  const data = await request('/publication',signal).catch(error=>{
+    if (signal.aborted) throw error;
+    if (error instanceof DOMException && error.name === 'TimeoutError') {
+      throw Error('Het controleren duurde te lang. Kies Vernieuwen.');
+    }
+    if (error instanceof TypeError || error instanceof SyntaxError) {
+      throw Error('Geen geldig antwoord van de redactieserver. Controleer je verbinding en kies Vernieuwen.');
+    }
+    throw error;
+  });
   if (typeof data.ready !== 'boolean') throw Error();
   if (data.run !== undefined) runLink(data.run);
   if (data.number !== undefined && (!Number.isSafeInteger(data.number) || data.number <= 0)) throw Error();

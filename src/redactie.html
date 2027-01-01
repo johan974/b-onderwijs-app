@@ -59,8 +59,9 @@
         } @else if (run()) {
           <p><a [href]="run()" target="_blank" rel="noopener noreferrer">Bouw op GitHub volgen ↗</a></p>
         }
-        @if (publication.error()) {
-          <p role="alert">Publicatiestatus onbekend. Controleer je GitHub-rechten en kies Vernieuwen.</p>
+        @if (publication.error(); as failure) {
+          <p role="alert">{{failure.message}}</p>
+          <a [href]="testSite" target="_blank" rel="noopener noreferrer">Testsite openen ↗</a>
         } @else if (publication.hasValue()) {
           @let status = publication.value();
           <p role="status">
@@ -69,6 +70,9 @@
               <a [href]="testSite" target="_blank" rel="noopener noreferrer">Testversie bekijken ↗</a>
             } @else {
               {{status.message}}
+              @if (status.run || status.number) {
+                <a [href]="testSite" target="_blank" rel="noopener noreferrer">Testsite openen ↗</a>
+              }
             }
             @if (status.number) {
               <a [href]="github+'/pull/'+status.number" target="_blank" rel="noopener noreferrer">PR #{{status.number}} ↗</a>
