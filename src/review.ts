@@ -7,6 +7,12 @@ export const studyPath = /^inhoud\/(?:bijbelboeken|[a-z0-9-]+\/[a-z0-9-]+)\/[a-z
 // Keep the full batch in a single Git ref component, even for 10-digit IDs.
 export const batchLimit = 20;
 
+export async function issueHash(issue:{number:number; title:string; body?:string | null}) {
+  const text = JSON.stringify([issue.number,issue.title,issue.body ?? '']);
+  const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+
 export function parseIssue(issue: {state:string; pull_request?:unknown; title?:string; body?:string | null}) {
   if (issue.state !== 'open' || issue.pull_request || !issue.title?.startsWith('[ReviewIssue] ')) {
     throw Error('Kies een open ReviewIssue.');

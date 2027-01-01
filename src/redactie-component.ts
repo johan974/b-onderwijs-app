@@ -1,5 +1,5 @@
 import { afterNextRender, effect, untracked, Component, DestroyRef, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
-import { changeIssue, type Decision, type DeskIssue, listIssues, selectedIssues, startPreview, builds } from './redactie';
+import { changeIssue, type Approval, type Decision, type DeskIssue, listIssues, selectedIssues, startPreview, builds } from './redactie';
 import { github, previewLabel } from './review';
 
 @Component({
@@ -22,7 +22,7 @@ export class Redactie {
   readonly message = signal('');
   readonly error = signal('');
   readonly closing = signal<DeskIssue | null>(null);
-  readonly selection = signal<number[]>([]);
+  readonly selection = signal<Approval[]>([]);
   readonly run = signal('');
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('panel');
   private readonly controller = new AbortController();
@@ -47,6 +47,7 @@ export class Redactie {
       await task();
     } catch (error) {
       if (!this.signal.aborted) {
+        this.dialog().nativeElement.scrollTop = 0;
         this.error.set(error instanceof Error && error.name === 'Error' && error.message
           ? error.message : 'Geen bevestiging ontvangen. Controleer GitHub voor je het opnieuw probeert.');
       }
@@ -68,10 +69,10 @@ export class Redactie {
 
   change(item:DeskIssue, action:Decision) {
     return this.perform(async ()=>{
-      await changeIssue(action,item.number,this.signal);
+      await changeIssue(action,item,this.signal);
       if (this.signal.aborted) return;
       this.issues.update(items=>action==='close' ? items.filter(i=>i!==item)
-        : items.map(i=>i===item ? {...i,ready:action==='add'} : i));
+        : items.map(i=>i===item ? {...i,ready:action==='add',approved:action==='add'} : i));
       const feedback = {add:'geselecteerd voor de testversie',remove:'uit de selectie gehaald',close:'gesloten'};
       this.message.set('Issue #'+item.number+' '+feedback[action]+'.');
     });
@@ -79,19 +80,19 @@ export class Redactie {
 
   checkSelection() {
     return this.perform(async ()=>{
-      const numbers = await selectedIssues(this.signal);
+      const selection = await selectedIssues(this.signal);
       if (this.signal.aborted) return;
-      this.selection.set(numbers);
-      if (!numbers.length) this.message.set('Voeg eerst het label '+previewLabel+' toe aan een open voorstel.');
+      this.selection.set(selection);
+      if (!selection.length) this.message.set('Voeg eerst het label '+previewLabel+' toe aan een open voorstel.');
       this.dialog().nativeElement.scrollTop = 0;
     });
   }
 
   build() {
-    const numbers = this.selection();
-    if (!numbers.length) return;
+    const selection = this.selection();
+    if (!selection.length) return;
     return this.perform(async ()=>{
-      const url = await startPreview(numbers,this.signal);
+      const url = await startPreview(selection,this.signal);
       if (this.signal.aborted) return;
       this.run.set(url);
       this.message.set('Testversie aangevraagd. Volg de controles en de publicatie op GitHub.');

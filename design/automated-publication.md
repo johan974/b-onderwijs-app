@@ -1,6 +1,6 @@
 # Review and publication from a phone
 
-You can select corrections, inspect a preview and merge a pull request in a mobile browser. GitHub hosts the runners. An issue that is simply open stays in the inbox. The `ready-for-preview` label selects a proposal. **Run workflow** starts one batch. Merging into `master` publishes both sites.
+You can select corrections, inspect a preview and merge a pull request in a mobile browser. GitHub hosts the runners. An issue that is simply open stays in the inbox. A reviewer approves a specific version in Redactie and starts the batch there. Merging into `master` publishes both sites.
 
 ## One-time setup before merging the automation
 
@@ -10,7 +10,7 @@ A repository administrator sets this up once. Use the existing Cloudflare accoun
 
 1. Open **Issues → Labels → New label**. Create `ready-for-preview` with that exact spelling. Use a description such as “Checked by an editor for the next public preview”.
 2. Go to **Settings → Actions → General → Workflow permissions**. Keep the default token permissions restricted. Enable **Allow GitHub Actions to create and approve pull requests** and save. This setting allows the built-in token to create the draft. The workflow never approves or merges a PR. If an organization locks the checkbox, its administrator must allow the setting.
-3. In **Settings → Pages**, keep **GitHub Actions** as the source. Keep the existing **github-pages** environment rules. The manual run starts on `master` and supplies the prepared commit to the preview builder. The existing `feature/*` rule covers ordinary feature pushes. Keep `master` protected by review rules. Only trusted maintainers should have write access. The preview shares a browser origin with the public reader.
+3. In **Settings → Pages**, keep **GitHub Actions** as the source. Keep the existing **github-pages** environment rules. The run starts on `master` and supplies the prepared commit to the preview builder. The existing `feature/*` rule covers ordinary feature pushes. Keep `master` protected by review rules. Only trusted maintainers should have write access. The preview shares a browser origin with the public reader.
 
 ### 2. A dedicated Cloudflare deployment token
 
@@ -32,16 +32,12 @@ Keep the editor’s runtime settings `CLIENT_ID`, `CLIENT_SECRET`, `ORIGIN` and 
 
 ### 4. Activate and check
 
-Merge the automation PR into `master` after review. GitHub displays the manual button once [review.yml](../.github/workflows/review.yml) is on the default branch. For the merge commit, open **Actions → Berea gemeente bouwen**. Check **build**, **deploy** (Pages) and **cloudflare**. Open the reader and the editor on your phone and check a study and sign-in. Preview runs skip **cloudflare**.
+Merge the automation PR into `master` after review. Redactie dispatches [review.yml](../.github/workflows/review.yml) on the default branch. For the merge commit, open **Actions → Berea gemeente bouwen**. Check **build**, **deploy** (Pages) and **cloudflare**. Open the reader and the editor on your phone and check a study and sign-in. Preview runs skip **cloudflare**.
 
 ## Each batch
 
-On a phone, [enable reviewer access](worker-setup.md) and open **★** on the Cloudflare site. Read each proposal before tapping **Label toevoegen** or **Label verwijderen**. **Issue sluiten** asks for confirmation and closes a proposal without implementing it. **Testversie bouwen** lists all selected issue numbers, including proposals submitted manually using the reader. **Testversie starten** dispatches the same workflow as step 2 below. Follow the run link, then continue with step 3.
-
-The Worker and the workflow compare the selected numbers with the confirmation. If the set changes, refresh the list and check again. Issue text can still change, so review the final diff. For a manual run in GitHub, leave `expected_issues` blank to use the current labels.
-
-1. Review the full current text of each proposed change. GitHub issues can be edited. Add `ready-for-preview` to **1–20 open** `[ReviewIssue]` issues. The workflow checks the format and the original text again. Reviewers decide which changes are suitable.
-2. Open **Actions → Build review preview → Run workflow**, select **master**, then tap **Run workflow**. Use the GitHub website in your phone browser if the mobile app hides this button. Running a workflow requires repository write access. The run reads the label when it starts.
+1. [Enable reviewer access](worker-setup.md) and open **★** on the Cloudflare site. Review the file, old text and replacement of each of the 1–20 proposals. **Label toevoegen** checks the version you saw and records a SHA-256 digest of the issue number, title and body. For existing labels without an approval and for changed issues, use **Label verwijderen**, refresh and review before adding the label again. **Issue sluiten** rejects an issue after confirmation.
+2. Choose **Testversie bouwen**, check the complete list, then choose **Testversie starten**. The Worker verifies the confirmed versions and sends the sorted issue numbers and hashes to the workflow on `master`. The workflow compares the labels and hashes with the GitHub responses it uses for edits. An unapproved change stops the batch before any branch is created. Follow the run link.
 3. Example: #24 and #23 produce `feature/review-23-24` and one draft PR targeting `master`. The branch contains the study edits and any missing HSV verses needed by those studies. The PR links the selected issues with `Closes`. The run summary contains the PR link. After the build, use the **Testversie** link in the Pages summary to open `/test/`.
 4. Check the **Files changed** tab and the public preview. The latest Pages publication replaces the shared preview. The root stays on the stable studies. Keep the labels until merge or remove them to prepare another batch. Changing a label or editing an issue after the draft is created leaves its commit intact.
 5. Choose **Ready for review**, obtain the required approval and merge. GitHub closes the linked issues. The push to `master` runs tests, builds the production app, publishes Pages and then deploys the same production files with the Worker. A direct push to `master` has the same effect, which is why the branch rule matters.
@@ -58,7 +54,7 @@ The Worker and the workflow compare the selected numbers with the confirmation. 
 
 ## How the workflows connect
 
-The [manual workflow](../.github/workflows/review.yml) runs the existing [review tool](../tools/review.mjs) with the repository’s temporary `GITHUB_TOKEN`. Its automated branch push does not start the usual push workflow. Instead it calls the [Pages build](../.github/workflows/pages.yml) explicitly with the new commit SHA and read access to code. Only the [push workflow](../.github/workflows/build.yml) can request an automatic HSV pull request. The preview uses a separate checkout of `master` for the root and the proposed commit for `/test/`. A shared deployment queue serializes Pages updates.
+The [review workflow](../.github/workflows/review.yml) runs the existing [review tool](../tools/review.mjs) with the repository’s temporary `GITHUB_TOKEN`. Its automated branch push does not start the usual push workflow. Instead it calls the [Pages build](../.github/workflows/pages.yml) explicitly with the new commit SHA and read access to code. Only the [push workflow](../.github/workflows/build.yml) can request an automatic HSV pull request. The preview uses a separate checkout of `master` for the root and the proposed commit for `/test/`. A shared deployment queue serializes Pages updates.
 
 For a real push to `master`, a separate runner downloads the production artifact from the same run and checks the commit against GitHub and the built catalog. Only the Cloudflare deployment step receives the deployment token. The production environment restriction prevents access from feature branches. No proposal text is put in a shell command or workflow expression.
 

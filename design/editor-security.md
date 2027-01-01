@@ -43,7 +43,9 @@ A Cloudflare Worker is a small program running on Cloudflare. It serves the edit
 | `POST /api/issues` | Checks the session, account, request and study. Builds a fixed issue title and body, submits them to the configured GitHub repository and returns the issue number. |
 | `POST /api/logout` | Deletes the current server session and clears its browser cookie. |
 
-Each approved account has its own **Durable Object**, a small persistent store inside Cloudflare. Its job is to remember active sessions and which submissions have already been handled. Its internal session-creation route is reachable through the Worker’s private binding. The public router exposes only the API operations above.
+Each approved account has its own **Durable Object**, a small persistent store inside Cloudflare. Its job is to remember active sessions and which submissions have already been handled. A separate shared object in the same binding stores the approved hash per issue. Only reviewer operations can record an approval. Removing a label or closing through Redactie clears it. The session and approval routes are internal to the binding. The public router exposes only the API operations above.
+
+Redactie stores the SHA-256 hash of the issue number, title and body when a reviewer adds the label. The preview workflow requires the exact issue numbers and hashes and checks the fetched text before applying it. Repository writers are trusted. They can supply workflow inputs directly or push a preview branch. Restrict write access accordingly.
 
 ### What the Worker checks before publishing
 

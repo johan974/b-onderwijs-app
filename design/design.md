@@ -138,9 +138,9 @@ The issue is a proposal. A label selects it for a batch. A maintainer with repos
 ```mermaid
 flowchart TD
     I["Open ReviewIssue on GitHub"]
-    L["Editor reads the proposal and adds ready-for-preview"]
-    Start["Maintainer runs Build review preview on master"]
-    Batch["Actions selects 1 to 20 open labeled issues"]
+    L["Reviewer approves the current proposal in Redactie"]
+    Start["Redactie sends the approved issue numbers and hashes"]
+    Batch["Actions checks labels and hashes for 1 to 20 issues"]
     Check{"Can all changes be applied safely?"}
     Fix["Check the reported issue, source or selection"]
     Commit["Create review branch, run checks and commit"]
@@ -162,7 +162,7 @@ flowchart TD
 
 | Who or what | Responsibility |
 | --- | --- |
-| Editor or maintainer | Read the current issue text, apply `ready-for-preview` and choose **Actions → Build review preview → Run workflow → master**. Opening or labeling an issue alone starts no build. |
+| Editor or maintainer | Read and approve the current issue in Redactie and start the confirmed selection there. Opening or labeling an issue alone starts no build. |
 | [Review workflow](../.github/workflows/review.yml) | Run on a GitHub-hosted machine, serialize manual batches, supply a temporary repository token to the preparation step and pass the new commit identifier (SHA) to the build. |
 | [Review tool](../tools/review.mjs) | Select and sort the issue numbers. Reject an empty batch, more than 20 issues or an overlap with an open automated review PR. Recheck the label and issue format, apply the edits to the current source, check references and run tests before pushing. |
 | Reviewer and maintainer | Check wording, meaning, changed files and the public test version. Mark the draft ready for review, obtain the required review and merge when satisfied. |

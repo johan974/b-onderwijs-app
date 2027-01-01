@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       expected_issues:
-        description: 'Optioneel: verwachte issuenummers uit Redactie. Laat leeg voor alle gelabelde voorstellen.'
+        description: 'Goedgekeurde issuenummers en SHA-256-hashes. Start deze workflow via Redactie.'
         type: string
-        required: false
+        required: true
 
 permissions: {}
 
@@ -41,7 +41,7 @@ jobs:
         id: review
         env:
           GH_TOKEN: ${{ github.token }}
-          EXPECTED_REVIEW_IDS: ${{ inputs.expected_issues }}
+          EXPECTED_REVIEW_ISSUES: ${{ inputs.expected_issues }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

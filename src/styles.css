@@ -280,5 +280,8 @@ article :is(h1,h2,h3) {scroll-margin-top:106px}
 }
 .storage {border-top:1px solid var(--line);margin-top:28px;padding-top:22px}
 .storage h2 {font-size:24px}
+.backup input {display:block;width:100%;font-size:16px}
+.backup .primary {margin:12px 0 0;background:var(--navy);color:var(--paper)}
+.backup [role=alert] {margin-top:16px;border-left:4px solid var(--accent);padding-left:12px}
 .storage p {margin-top:12px;line-height:1.55}
 .storage button {margin-top:12px;padding:12px 14px;border-radius:8px;color:var(--navy);background:var(--soft)}
