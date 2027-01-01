@@ -62,26 +62,36 @@ async function list(github,approvals,page,selection) {
   return Response.json({selection:issues.map(({number,hash})=>({number,hash})).sort((a,b)=>a.number-b.number)});
 }
 
-async function startPreview(github,storage,approvals,selection) {
+const workflow = repo+'actions/workflows/review.yml';
+
+async function activePreview(github,shared,reserve=false) {
+  const response = await github(workflow+'/runs?branch=master&event=workflow_dispatch&exclude_pull_requests=true');
+  if (!response.ok) return denied(response);
+  const {workflow_runs:runs} = await response.json();
+  if (!Array.isArray(runs) || runs.some(run=>typeof run?.status !== 'string')) throw Error();
+  const active = runs.find(run=>run.status !== 'completed');
+  if (active) return Response.json({active:true,run:active.id});
+  return Response.json({active:await shared('/preview',reserve ? {} : undefined)});
+}
+
+async function startPreview(github,shared,selection) {
   if (!Array.isArray(selection) || !selection.length || selection.length > batchLimit ||
       !selection.every(i=>Number.isSafeInteger(i?.number) && i.number > 0 && typeof i.hash === 'string')) {
     return error(400,'Ongeldige selectie.');
   }
-  const selected = await list(github,approvals,1,true);
+  const selected = await list(github,numbers=>shared('/approvals',{numbers}),1,true);
   if (!selected.ok) return selected;
   const current = await selected.json();
   if (current.selection.length !== selection.length || current.selection.some((item,index)=>
       item.number !== selection[index].number || item.hash !== selection[index].hash)) {
     return error(409,'De selectie is gewijzigd. Vernieuw de lijst en controleer de voorstellen opnieuw.');
   }
-  // Serialize double taps across tabs. Never repeat an uncertain workflow dispatch automatically.
-  const allowed = await storage.transaction(async txn=>{
-    if ((await txn.get('previewAfter') ?? 0) > Date.now()) return false;
-    await txn.put('previewAfter',Date.now()+30000);
-    return true;
-  });
-  if (!allowed) return error(429,'Er is net een testversie aangevraagd. Controleer GitHub Actions.');
-  const response = await github(repo+'actions/workflows/review.yml/dispatches',{
+  const status = await activePreview(github,shared,true);
+  if (!status.ok) return status;
+  if ((await status.json()).active) {
+    return error(429,'Er is al een testversie aangevraagd. Controleer GitHub Actions.');
+  }
+  const response = await github(workflow+'/dispatches',{
     ref:'master',inputs:{expected_issues:current.selection.map(item=>item.number+':'+item.hash).join(',')}
   });
   if (!response.ok) return denied(response);
@@ -90,9 +100,11 @@ async function startPreview(github,storage,approvals,selection) {
   return Response.json(Number.isSafeInteger(workflow_run_id) && workflow_run_id > 0 ? {run:workflow_run_id} : {});
 }
 
-export async function desk(request,storage,github,approvals) {
+export async function desk(request,github,shared) {
   const url = new URL(request.url);
+  const approvals = (numbers,hash)=>shared('/approvals',{numbers,hash});
   if (request.method === 'GET') {
+    if (url.pathname === '/api/redactie/preview') return activePreview(github,shared);
     const page = url.searchParams.get('page') ?? '1';
     if (!/^[1-9]\d{0,4}$/.test(page)) return error(400,'Ongeldige pagina.');
     return list(github,approvals,Number(page),url.pathname === '/api/redactie/batch');
@@ -105,7 +117,7 @@ export async function desk(request,storage,github,approvals) {
   } catch {
     return error(400,'Ongeldige aanvraag.');
   }
-  if (data?.action === 'preview') return startPreview(github,storage,approvals,data.selection);
+  if (data?.action === 'preview') return startPreview(github,shared,data.selection);
   const {number,action} = data ?? {};
   if (!Number.isSafeInteger(number) || number < 1 || !['add','remove','close'].includes(action)) {
     return error(400,'Ongeldige actie of ongeldig issuenummer.');

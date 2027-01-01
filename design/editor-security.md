@@ -39,7 +39,8 @@ A Cloudflare Worker is a small program running on Cloudflare. It serves the edit
 | `GET /api/callback` | Checks the returned login reference, exchanges GitHub’s temporary code for a user token, asks GitHub who signed in, and checks the numeric account ID against the approved list. Only approved accounts receive an editor session. |
 | `GET /api/session` | Returns the signed-in editor’s own numeric ID and, for approved reviewers, `reviewer: true`. The app uses the ID to match pending proposals. |
 | `GET /api/redactie` and `GET /api/redactie/batch` | List open issues or check the complete preview selection for a reviewer. |
-| `POST /api/redactie` | Add or remove the preview label, close an open issue, or dispatch the confirmed selection to the review workflow. |
+| `GET /api/redactie/preview` | Check whether a preview has been requested or is still running. Redactie checks again every 15 seconds while the workflow is active. |
+| `POST /api/redactie` | Add or remove the preview label, close an open issue, or dispatch the confirmed selection to the review workflow. The Worker checks GitHub Actions again before dispatch. A shared 30-second reservation covers simultaneous requests from multiple reviewers and the delay before GitHub lists a new run. |
 | `POST /api/issues` | Checks the session, account, request and study. Builds a fixed issue title and body, submits them to the configured GitHub repository and returns the issue number. |
 | `POST /api/logout` | Deletes the current server session and clears its browser cookie. |
 

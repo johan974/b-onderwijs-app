@@ -19,7 +19,7 @@ test('Alleen expliciet ingeplande voorstellen van de aangemelde redacteur worden
   assert.equal(pendingFor({...draft,editor:undefined},''),false);
 });
 
-function setup(t, userId=42, api) {
+function mockStorage() {
   const values = new Map();
   const storage = {
     get:async k=>Array.isArray(k) ? new Map(k.map(key=>[key,values.get(key)])) : values.get(k),
@@ -27,6 +27,11 @@ function setup(t, userId=42, api) {
     getAlarm:async()=>null, setAlarm:async()=>{},
     transaction:async fn=>fn(storage)
   };
+  return storage;
+}
+
+function setup(t, userId=42, api) {
+  const storage = mockStorage();
   const env = {
     ORIGIN:origin, EDITOR_IDS:'12, 42', CLIENT_ID:'test', CLIENT_SECRET:'secret',
     ASSETS:{fetch:async url=>{
@@ -37,12 +42,14 @@ function setup(t, userId=42, api) {
       return new Response('<h1>Geloof</h1>\n'+draft.old);
     }}
   };
-  const editor = new Editor({storage},env);
+  const editor = new Editor({storage:mockStorage()},env);
+  const other = new Editor({storage:mockStorage()},env);
   const approvals = new Editor({storage},env);
   env.EDITORS = {idFromName:id=>id,get:id=>({fetch:(url,init)=>{
     const request = new Request(url,init);
-    assert.equal(new URL(request.url).pathname === '/approvals',id === 'approvals');
-    return (id === 'approvals' ? approvals : editor).fetch(request);
+    assert.equal(['/approvals','/preview'].includes(new URL(request.url).pathname),id === 'approvals');
+    if (id === 'approvals') return approvals.fetch(request);
+    return (id === '12' ? other : editor).fetch(request);
   }})};
   const issues = [];
   let cookie = '';
@@ -67,7 +74,8 @@ function setup(t, userId=42, api) {
       body:body && JSON.stringify(body)
     }),env);
   }
-  async function login(path='login') {
+  async function login(path='login',account=userId) {
+    userId = account;
     const start = await call(path);
     const query = new URL(start.headers.get('Location')).searchParams;
     challenge = query.get('code_challenge');
@@ -97,6 +105,7 @@ const proposal = {
 };
 const ready = {...proposal,labels:[{name:previewLabel}]};
 const apiRoot = 'https://api.github.com/repos/'+repository+'/';
+const previewRuns = apiRoot+'actions/workflows/review.yml/runs?';
 
 test('Een zichtbaar redactiescherm of geraden ID verleent geen beheerrechten',async t=>{
   const {call,login,env} = setup(t);
@@ -108,7 +117,7 @@ test('Een zichtbaar redactiescherm of geraden ID verleent geen beheerrechten',as
   assert.deepEqual(await (await call('session')).json(),{id:'42',reviewer:true});
   assert.equal((await call('redactie',preview,'https://andere.example')).status,403);
   env.REVIEWER_IDS = '142';
-  for (const [path,body] of [['redactie'],['redactie/batch'],['redactie',preview],['redactie',{action:'close',number:12}]]) {
+  for (const [path,body] of [['redactie'],['redactie/batch'],['redactie/preview'],['redactie',preview],['redactie',{action:'close',number:12}]]) {
     assert.equal((await call(path,body)).status,403);
   }
   assert.deepEqual(await (await call('session')).json(),{id:'42'});
@@ -195,6 +204,7 @@ test('Alleen de bevestigde, actuele selectie start de vaste testworkflow één k
   const selection = [{number:4,hash:await issueHash(fourth)},{number:12,hash}];
   let queue = [ready,fourth];
   const {call,login,env,storage} = setup(t,42,(url,options)=>{
+    if (url.startsWith(previewRuns)) return Response.json({workflow_runs:[]});
     if (options.method === 'GET') {
       assert.equal(new URL(url).searchParams.get('labels'),previewLabel);
       return Response.json(queue);
@@ -224,7 +234,8 @@ test('Alleen de bevestigde, actuele selectie start de vaste testworkflow één k
 
 test('Een onzekere workflowaanvraag wordt niet nog eens verzonden',async t=>{
   let count = 0;
-  const {call,login,env,storage} = setup(t,42,(_,options)=>{
+  const {call,login,env,storage} = setup(t,42,(url,options)=>{
+    if (url.startsWith(previewRuns)) return Response.json({workflow_runs:[]});
     if (options.method === 'GET') return Response.json([ready]);
     count++;
     throw Error('Verbinding weg');
@@ -237,6 +248,43 @@ test('Een onzekere workflowaanvraag wordt niet nog eens verzonden',async t=>{
   assert.equal((await call('redactie',data)).status,503);
   assert.equal((await call('redactie',data)).status,429);
   assert.equal(count,1);
+});
+
+test('Redactie blokkeert een tweede bouw zolang GitHub de testversie voorbereidt of publiceert',async t=>{
+  let state = 'queued';
+  let starts = 0;
+  const {call,login,env,storage} = setup(t,42,(url,options)=>{
+    if (url.startsWith(previewRuns)) {
+      assert.equal(options.method,'GET');
+      assert.equal(new URL(url).searchParams.get('branch'),'master');
+      if (state === 'denied') return new Response(null,{status:403});
+      return Response.json({workflow_runs:[{id:234,status:'completed'},{id:123,status:state}]});
+    }
+    if (options.method === 'GET') return Response.json([ready]);
+    starts++;
+    return new Response(null,{status:204});
+  });
+  env.REVIEWER_IDS = '42';
+  await login();
+  const hash = await issueHash(ready);
+  await storage.put('approval:12',hash);
+  const start = ()=>call('redactie',{action:'preview',selection:[{number:12,hash}]});
+  const status = async ()=> (await call('redactie/preview')).json();
+  for (state of ['queued','pending','waiting','in_progress']) {
+    assert.deepEqual(await status(),{active:true,run:123});
+    assert.equal((await start()).status,429);
+  }
+  state = 'denied';
+  assert.equal((await start()).status,403);
+  assert.equal(starts,0);
+  state = 'completed';
+  assert.deepEqual(await status(),{active:false});
+  assert.equal((await start()).status,200);
+  assert.deepEqual(await status(),{active:true});
+  env.REVIEWER_IDS = '42,12';
+  await login('login',12);
+  assert.equal((await start()).status,429);
+  assert.equal(starts,1);
 });
 
 test('Geen testversie bij te veel gelabelde voorstellen of een gewijzigde selectie',async t=>{
