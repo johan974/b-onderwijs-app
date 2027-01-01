@@ -15,7 +15,7 @@ Schrijf nieuwe en gewijzigde verwijzingen voluit, bijvoorbeeld `1 Korinthe 14:3`
    ```
 
    Dit maakt één branch `feature/review-123-124` vanaf `master`, controleert de inhoud en tests, commit de wijzigingen, pusht en opent één concept-PR. Laat `--pr` weg voor alleen de lokale branch en commit.
-4. **GitHub** · Controleer de verschillen, kies **Ready for review** en voeg na goedkeuring samen. GitHub sluit de gekoppelde issues bij de merge. Na de geslaagde productiepublicatie op GitHub Pages werkt GitHub Actions ook de redactiesite op Cloudflare bij.
+4. **Publiceren** · Kies **Vernieuwen** in Redactie. Controleer de testversie en de wijzigingen van de gekoppelde PR. Bij een geslaagde bouw van de actuele versie wordt **Publiceer** groen. Bevestig met **Ja, publiceer** om de PR uit concept te halen en samen te voegen. Vraagt GitHub nog om goedkeuring of controles, rond die dan eerst af en vernieuw de lijst. Controleer na de merge de productiepublicatie op Pages en Cloudflare. Zie de [GitHub App-rechten](design/worker-setup.md).
 
 Voer na handmatige wijzigingen `npm run inhoud` uit om alle gekoppelde Bijbelverwijzingen te controleren tegen de gekozen lokale vertaling.
 

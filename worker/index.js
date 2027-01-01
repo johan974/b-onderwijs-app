@@ -94,7 +94,7 @@ async function route(request,env) {
   const action = request.method+' '+url.pathname;
   if (action === 'GET /api/login') return login(env,url.searchParams.has('redactie'));
   if (action === 'GET /api/callback') return callback(env,url.searchParams,cookies);
-  if (!['GET /api/session','GET /api/redactie','GET /api/redactie/batch','GET /api/redactie/preview'].includes(action)) {
+  if (!['GET /api/session','GET /api/redactie','GET /api/redactie/batch','GET /api/redactie/preview','GET /api/redactie/publication'].includes(action)) {
     if (!['POST /api/logout','POST /api/issues','POST /api/redactie'].includes(action) ||
         request.headers.get('Origin') !== env.ORIGIN ||
         request.headers.get('Content-Type') !== 'application/json') return result(403);
@@ -197,7 +197,7 @@ export class Editor {
     const id = key.split('.')[0];
     const reviewer = deskAccess(this.env,id);
     if (path === '/api/session') return result(200,reviewer ? {id,reviewer} : {id});
-    if (path === '/api/redactie' || path === '/api/redactie/batch' || path === '/api/redactie/preview') {
+    if (path === '/api/redactie' || path === '/api/redactie/batch' || path === '/api/redactie/preview' || path === '/api/redactie/publication') {
       if (!reviewer) return result(403);
       const shared = async (route,data) => {
         const response = await editor(this.env,'approvals').fetch(this.env.ORIGIN+route,{

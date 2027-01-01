@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { Editor } from '../worker/index.js';
-import { issueFields, issueHash, previewLabel, repository } from '../src/review.ts';
+import { issueFields, issueHash, previewLabel, repository, testSite } from '../src/review.ts';
 import { approvedChange, approvedHashes, parseIssue } from '../tools/review.mjs';
 import { pendingFor, publish } from '../src/publication.ts';
 
@@ -61,6 +61,10 @@ function setup(t, userId=42, api) {
       assert.equal(Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body.code_verifier))).toString('base64url'),challenge);
       return Response.json({access_token:'private-token',expires_in:3600});
     }
+    if (url.startsWith(testSite+'catalogus.json?')) {
+      assert.equal(options.headers,undefined);
+      return api(url,options);
+    }
     assert.equal(options.headers.Authorization,'Bearer private-token');
     if (url === 'https://api.github.com/user') return Response.json({id:userId});
     if (api) return api(url,options);
@@ -107,6 +111,108 @@ const ready = {...proposal,labels:[{name:previewLabel}]};
 const apiRoot = 'https://api.github.com/repos/'+repository+'/';
 const previewRuns = apiRoot+'actions/workflows/review.yml/runs?';
 
+async function reviewSetup(t) {
+  const head = 'a'.repeat(40);
+  const base = 'b'.repeat(40);
+  const pr = {
+    number:72,id:'PR_72',isDraft:true,headRefName:'feature/review-69-70-71',headRefOid:head,baseRefOid:base,
+    isCrossRepository:false,headRepository:{nameWithOwner:repository},author:{__typename:'Bot',login:'github-actions'},
+    mergeable:'MERGEABLE',mergeStateStatus:'DRAFT',reviewDecision:null,
+    commits:{nodes:[{commit:{statusCheckRollup:null}}]}
+  };
+  const run = {id:100,status:'completed',conclusion:'success',head_sha:base};
+  const deploy = {name:'preview / deploy',conclusion:'success',steps:[{name:'Testversie '+head,conclusion:'success'}]};
+  const state = {
+    pr,run,deploy,revision:head,permission:'WRITE',pushes:[],open:[pr],readyState:'CLEAN',merged:true
+  };
+  const writes = [];
+  const {call,env,login} = setup(t,42,(url,options)=>{
+    if (url.startsWith(testSite)) return Response.json({revision:state.revision});
+    if (url === 'https://api.github.com/graphql') {
+      const {query,variables} = JSON.parse(options.body);
+      if (query.startsWith('query')) {
+        return Response.json({data:{repository:{viewerPermission:state.permission,
+          pullRequests:{pageInfo:{hasNextPage:false},nodes:state.open}}}});
+      }
+      assert.match(query,/markPullRequestReadyForReview/);
+      assert.deepEqual(variables,{id:pr.id});
+      writes.push('ready');
+      pr.isDraft = false;
+      pr.mergeStateStatus = state.readyState;
+      return Response.json({data:{markPullRequestReadyForReview:{pullRequest:pr}}});
+    }
+    if (url.startsWith(previewRuns)) return Response.json({workflow_runs:[run]});
+    if (url.startsWith(apiRoot+'actions/workflows/build.yml/runs?')) return Response.json({workflow_runs:state.pushes});
+    if (url.startsWith(apiRoot+'compare/')) return Response.json({behind_by:0,status:'ahead'});
+    if (url === apiRoot+'actions/runs/100/jobs') return Response.json({jobs:[deploy]});
+    if (url === apiRoot+'pulls/72/merge' && options.method === 'PUT') {
+      writes.push(JSON.parse(options.body));
+      return Response.json({merged:state.merged});
+    }
+    throw Error('Onverwachte GitHub-aanvraag');
+  });
+  env.REVIEWER_IDS = '42';
+  await login();
+  const status = async ()=> (await call('redactie/publication')).json();
+  const confirm = {action:'publish',number:72,sha:head,base,draft:true};
+  const merge = (changes={})=>call('redactie',{...confirm,...changes});
+  return {state,pr,head,base,writes,status,merge};
+}
+
+test('Publiceer haalt de bevestigde concept-PR uit concept en voegt uitsluitend de geteste SHA samen',async t=>{
+  const {status,merge,writes,head,base} = await reviewSetup(t);
+  assert.deepEqual(await status(),{ready:true,number:72,sha:head,base,draft:true,run:100,branch:'feature/review-69-70-71'});
+  assert.deepEqual(await (await merge()).json(),{merged:true});
+  assert.deepEqual(writes,['ready',{sha:head,merge_method:'merge'}]);
+  assert.equal((await merge()).status,409);
+  assert.equal(writes.length,2);
+});
+
+test('Een mislukte, verouderde of onbevestigde testversie kan nooit worden gepubliceerd',async t=>{
+  const {status,merge,writes,state,pr} = await reviewSetup(t);
+  for (const [object,key,value] of [
+    [state,'open',[]],[pr,'headRefName','feature/anders'],[pr,'isCrossRepository',true],
+    [pr,'author',{__typename:'User',login:'auteur'}],[state,'permission','READ'],
+    [state.run,'conclusion','failure'],[state.run,'status','in_progress'],[state.run,'head_sha','c'.repeat(40)],
+    [state,'revision','d'.repeat(40)],[state.deploy,'conclusion','failure'],[state.deploy,'steps',[]],
+    [pr,'mergeable','CONFLICTING'],[pr,'reviewDecision','CHANGES_REQUESTED'],
+    [pr,'commits',{nodes:[{commit:{statusCheckRollup:{state:'FAILURE'}}}]}]
+  ]) {
+    const saved = object[key];
+    object[key] = value;
+    const result = await status();
+    assert.equal(result.ready,false,key);
+    assert.ok(result.message);
+    assert.equal((await merge()).status,409,key);
+    object[key] = saved;
+  }
+  assert.equal((await merge({number:99})).status,409);
+  assert.equal((await merge({sha:'c'.repeat(40)})).status,409);
+  assert.equal((await merge({base:'c'.repeat(40)})).status,409);
+  assert.equal((await merge({number:'72/merge'})).status,400);
+  assert.deepEqual(writes,[]);
+});
+
+test('GitHub kan na Ready for review nog goedkeuring vereisen',async t=>{
+  const {state,merge,writes,status} = await reviewSetup(t);
+  state.readyState = 'BLOCKED';
+  assert.equal((await merge()).status,409);
+  assert.equal((await status()).ready,false);
+  assert.deepEqual(writes,['ready']);
+});
+
+test('Na een handmatige push telt de geslaagde publicatie van de nieuwe commit',async t=>{
+  const {state,pr,head,merge,status,writes} = await reviewSetup(t);
+  pr.isDraft = false;
+  pr.mergeStateStatus = 'CLEAN';
+  state.pushes = [{...state.run,head_sha:head}];
+  state.deploy.name = 'pages / deploy';
+  assert.equal((await status()).ready,true);
+  state.merged = false;
+  assert.equal((await merge({draft:false})).status,409);
+  assert.deepEqual(writes,[{sha:head,merge_method:'merge'}]);
+});
+
 test('Een zichtbaar redactiescherm of geraden ID verleent geen beheerrechten',async t=>{
   const {call,login,env} = setup(t);
   const preview = {action:'preview',selection:[{number:12,hash:'0'.repeat(64)}]};
@@ -117,7 +223,8 @@ test('Een zichtbaar redactiescherm of geraden ID verleent geen beheerrechten',as
   assert.deepEqual(await (await call('session')).json(),{id:'42',reviewer:true});
   assert.equal((await call('redactie',preview,'https://andere.example')).status,403);
   env.REVIEWER_IDS = '142';
-  for (const [path,body] of [['redactie'],['redactie/batch'],['redactie/preview'],['redactie',preview],['redactie',{action:'close',number:12}]]) {
+  for (const [path,body] of [['redactie'],['redactie/batch'],['redactie/preview'],['redactie/publication'],
+    ['redactie',{action:'publish'}],['redactie',preview],['redactie',{action:'close',number:12}]]) {
     assert.equal((await call(path,body)).status,403);
   }
   assert.deepEqual(await (await call('session')).json(),{id:'42'});
