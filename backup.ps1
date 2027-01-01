@@ -14,13 +14,13 @@ try {
     New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
     New-Item -ItemType Directory -Path $stageRoot -Force | Out-Null
 
-    foreach ($pattern in @(".gitignore", "angular.json", "backup.ps1", "package.json", "tsconfig.json", "README.md")) {
+    foreach ($pattern in @(".gitignore", "angular.json", "backup.ps1", "package.json", "tsconfig.json", "README.md", "wrangler.jsonc")) {
         Get-ChildItem -LiteralPath $ProjectRoot -Filter $pattern -File | ForEach-Object {
             Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $stageRoot $_.Name) -Force
         }
     }
 
-    foreach ($module in @(".github", "public", "src", "tests", "tools")) {
+    foreach ($module in @(".github", "design", "public", "src", "tests", "tools", "worker")) {
         $appSrc = Join-Path $ProjectRoot $module
         if (Test-Path -LiteralPath $appSrc) {
             $moduleParent = Split-Path -Path $module -Parent
