@@ -63,9 +63,19 @@ export async function selectedIssues(signal:AbortSignal):Promise<Approval[]> {
   return selection;
 }
 
+function runLink(run:unknown) {
+  if (run === undefined) return builds;
+  if (typeof run !== 'number' || !Number.isSafeInteger(run) || run <= 0) throw Error();
+  return github+'/actions/runs/'+run;
+}
+
+export async function activePreview(signal:AbortSignal) {
+  const {active,run} = await request('/preview',signal);
+  if (typeof active !== 'boolean') throw Error();
+  return active ? runLink(run) : '';
+}
+
 export async function startPreview(selection:Approval[],signal:AbortSignal) {
   const {run} = await request('',signal,{action:'preview',selection});
-  if (run === undefined) return builds;
-  if (!Number.isSafeInteger(run) || run <= 0) throw Error();
-  return github+'/actions/runs/'+run;
+  return runLink(run);
 }

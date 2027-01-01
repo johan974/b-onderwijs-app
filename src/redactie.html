@@ -38,11 +38,17 @@
           <button class="primary" [disabled]="!online() || busy()" (click)="build()">Testversie starten</button>
         </div>
       } @else {
-        @if (run()) {
+        @if (preview.error()) {
+          <p role="alert">Bouwstatus onbekend. Kies Vernieuwen of controleer GitHub Actions.</p>
+        } @else if (preview.hasValue() && preview.value()) {
+          <p role="status">Testversie aangevraagd of in uitvoering.
+            <a [href]="preview.value() === builds && run() ? run() : preview.value()" target="_blank" rel="noopener noreferrer">Bouw op GitHub volgen ↗</a>
+          </p>
+        } @else if (run()) {
           <p><a [href]="run()" target="_blank" rel="noopener noreferrer">Bouw op GitHub volgen ↗</a></p>
         }
         <div class="controls">
-          <button class="primary" [disabled]="!online() || busy()" (click)="checkSelection()">Testversie bouwen</button>
+          <button class="primary" [disabled]="!online() || busy() || !canBuild()" (click)="checkSelection()">Testversie bouwen</button>
           <button [disabled]="!online() || busy()" (click)="load(page())">Vernieuwen</button>
         </div>
         <p>Kies voorstellen met <strong>{{label}}</strong>. Controleer de selectie voor je start.
