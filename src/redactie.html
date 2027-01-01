@@ -67,10 +67,11 @@
             }
             <div class="controls">
               @if (issue.ready || issue.change) {
-                <button [disabled]="busy() || !online()" [attr.aria-label]="(issue.ready ? 'Label verwijderen bij #' : 'Label toevoegen aan #') + issue.number"
+                <button [class]="issue.ready ? 'danger' : 'add-label'" [disabled]="busy() || !online()"
+                  [attr.aria-label]="(issue.ready ? 'Label verwijderen bij #' : 'Label toevoegen aan #') + issue.number"
                   (click)="change(issue,issue.ready ? 'remove' : 'add')">{{issue.ready ? 'Label verwijderen' : 'Label toevoegen'}}</button>
               }
-              <button [disabled]="busy() || !online()" [attr.aria-label]="'Issue #'+issue.number+' sluiten'"
+              <button class="close-issue" [disabled]="busy() || !online()" [attr.aria-label]="'Issue #'+issue.number+' sluiten'"
                 (click)="closing.set(issue);panel.scrollTop=0">Issue sluiten</button>
             </div>
           </article>

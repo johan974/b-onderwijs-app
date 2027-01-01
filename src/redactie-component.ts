@@ -5,8 +5,7 @@ import { github, previewLabel } from './review';
 @Component({
   selector:'app-redactie',
   standalone:true,
-  templateUrl:'./redactie.html',
-  styleUrl:'./redactie.css'
+  templateUrl:'./redactie.html'
 })
 export class Redactie {
   readonly online = input.required<boolean>();
