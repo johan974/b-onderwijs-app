@@ -24,9 +24,19 @@ export function readingBackup(values:ReadonlyMap<string,string>, now = new Date(
   return file;
 }
 
+// Some mobile browsers accept JSON in canShare but block .json when opening the share menu.
+export function shareBackup(file:File, browser:Pick<Navigator,'canShare' | 'share'>) {
+  if (!browser.share || !browser.canShare) return;
+  const textFile = new File([file],file.name.replace(/\.json$/,'.txt'),{type:'text/plain'});
+  for (const candidate of [textFile,file]) {
+    const data = {files:[candidate]};
+    if (browser.canShare(data)) return browser.share(data);
+  }
+}
+
 export async function readBackup(file:Blob) {
   if (file.size > backupLimit) throw Error('Kies een bestand van maximaal 2 MB.');
-  const invalid = Error('Ongeldig bestand. Kies een JSON-bestand uit Mijn leesgegevens.');
+  const invalid = Error('Ongeldig bestand. Kies een .json- of .txt-bestand uit Mijn leesgegevens.');
   let backup:unknown;
   try {
     backup = JSON.parse(await file.text());

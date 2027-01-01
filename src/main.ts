@@ -6,7 +6,7 @@ import { Content, Study, Subject } from './inhoud';
 import { readingKey, resolveRoute, startRoute, studyRoute } from './leesplek';
 import { Installation } from './installatie';
 import { ReadingData } from './leesgegevens';
-import { readBackup } from './leesbestand';
+import { readBackup, shareBackup } from './leesbestand';
 import { Review } from './review-component';
 import { Redactie } from './redactie-component';
 
@@ -233,13 +233,13 @@ class App {
         link.click();
         return;
       }
-      const data = {files:[file]};
-      if (!navigator.share || !navigator.canShare?.(data)) {
-        this.backupError.set('Deze browser kan dit bestand niet delen. Kies Exporteren en deel het opgeslagen bestand.');
+      this.backupAction.set('share');
+      const sharing = shareBackup(file,navigator);
+      if (!sharing) {
+        this.backupError.set('Deze browser kan geen back-up delen. Kies Exporteren en deel het opgeslagen bestand.');
         return;
       }
-      this.backupAction.set('share');
-      await navigator.share(data);
+      await sharing;
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
       this.backupError.set(action === 'share' ? 'Delen is mislukt. Kies Exporteren en deel het opgeslagen bestand.'
