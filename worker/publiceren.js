@@ -25,29 +25,55 @@ const readyForReview = `mutation($id:ID!) {
   }
 }`;
 
+// Only send our own descriptions to the app. GitHub errors can contain private details.
+class CheckError extends Error {}
+
+async function checkJson(request,step) {
+  try {
+    const response = await request();
+    if (!response.ok) {
+      if (response.status === 401) throw new CheckError('Meld je opnieuw aan met GitHub.');
+      if (response.status === 429 || response.headers.get('x-ratelimit-remaining') === '0') {
+        throw new CheckError('De aanvraaglimiet is bereikt. Probeer het later opnieuw.');
+      }
+      const advice = response.status === 403 ? ' Controleer de toegang van de GitHub App.' : ' Kies Vernieuwen.';
+      throw new CheckError(step+' (HTTP '+response.status+').'+advice);
+    }
+    return await response.json();
+  } catch (error) {
+    if (error instanceof CheckError) throw error;
+    throw new CheckError(step+'. Controleer je verbinding en kies Vernieuwen.');
+  }
+}
+
 async function graph(github,query,variables) {
-  const response = await github('graphql',{query,variables});
-  if (!response.ok) throw Error();
-  const result = await response.json();
-  if (result.errors?.length || !result.data) throw Error();
+  const step = query === openReviews ? 'GitHub kon de PR-status niet ophalen' : 'GitHub kon de PR niet uit concept halen';
+  const result = await checkJson(()=>github('graphql',{query,variables}),step);
+  if (result.errors?.length || !result.data) {
+    if (result.errors?.some(error=>error.path?.includes('statusCheckRollup'))) {
+      throw new CheckError('GitHub kan de PR-controles niet lezen. Controleer Checks en Commit statuses bij de GitHub App en keur de rechten goed bij de installatie.');
+    }
+    if (result.errors?.some(error=>error.type === 'FORBIDDEN')) {
+      throw new CheckError(step+'. Controleer de toegang van de GitHub App tot Pull requests en de installatie.');
+    }
+    throw new CheckError(step+'. Kies Vernieuwen of controleer de PR op GitHub.');
+  }
   return result.data;
 }
 
-async function read(github,path) {
-  const response = await github(repo+path);
-  if (!response.ok) throw Error();
-  return response.json();
+async function read(github,path,step) {
+  return checkJson(()=>github(repo+path),step);
 }
 
 async function liveRevision() {
   // Pages is public. Never forward the reviewer's credentials to the reader.
-  const response = await fetch(testSite+'catalogus.json?controle='+Date.now(),{
-    redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000)
-  });
-  if (!response.ok) throw Error();
-  const {revision} = await response.json();
-  if (typeof revision !== 'string' || !sha.test(revision)) throw Error();
-  return revision;
+  const data = await checkJson(()=>fetch(testSite+'catalogus.json?controle='+Date.now(),{
+    redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(8000)
+  }),'De testsite kon niet worden gelezen');
+  if (typeof data?.revision !== 'string' || !sha.test(data.revision)) {
+    throw new CheckError('Het versienummer ontbreekt op de testsite. Controleer de publicatie op GitHub Pages.');
+  }
+  return data.revision;
 }
 
 function blocked(message,number,run) {
@@ -67,17 +93,26 @@ function gitBlock(pr) {
 }
 
 async function candidate(github,shared) {
-  const {repository:project} = await graph(github,openReviews,{owner,name});
+  const {workflow_runs:runs} = await read(github,'actions/workflows/review.yml/runs?branch=master&event=workflow_dispatch&exclude_pull_requests=true','De testbouw kon niet worden opgehaald');
+  if (runs.some(run=>run.status !== 'completed') || await shared('/preview')) {
+    return blocked('Er wordt een nieuwe testversie gebouwd. Wacht tot de publicatie klaar is.');
+  }
+  const latest = runs[0];
+  let project;
+  try {
+    const data = await graph(github,openReviews,{owner,name});
+    project = data.repository;
+  } catch (error) {
+    // A successful workflow alone cannot authorise a merge.
+    if (!(error instanceof CheckError)) throw error;
+    const message = latest?.conclusion === 'success' ? 'Laatste testbouw geslaagd. ' : '';
+    return blocked(message+error.message,undefined,latest?.id);
+  }
   const pulls = project.pullRequests;
   if (pulls.pageInfo.hasNextPage) return blocked('Te veel open pull requests. Controleer GitHub.');
   const reviews = pulls.nodes.filter(pr=>pr.isCrossRepository === false && pr.headRepository?.nameWithOwner === repository
     && pr.author?.__typename === 'Bot' && ['github-actions','github-actions[bot]'].includes(pr.author.login)
     && /^feature\/review-[1-9]\d*(?:-[1-9]\d*)*$/.test(pr.headRefName));
-  const {workflow_runs:runs} = await read(github,'actions/workflows/review.yml/runs?branch=master&event=workflow_dispatch&exclude_pull_requests=true');
-  if (runs.some(run=>run.status !== 'completed') || await shared('/preview')) {
-    return blocked('Er wordt een nieuwe testversie gebouwd. Wacht tot de publicatie klaar is.');
-  }
-  const latest = runs[0];
   if (!reviews.length) {
     if (latest?.conclusion === 'failure') return blocked('De bouw is mislukt. Bekijk de fout in GitHub Actions.',undefined,latest.id);
     return blocked('Er staat geen review-PR open voor publicatie.');
@@ -94,7 +129,7 @@ async function candidate(github,shared) {
   // A later push to the review branch runs build.yml. The automated creation
   // runs review.yml on master and passes the PR SHA to the reusable Pages job.
   const branch = encodeURIComponent(pr.headRefName);
-  const {workflow_runs:pushes} = await read(github,'actions/workflows/build.yml/runs?event=push&branch='+branch+'&per_page=1');
+  const {workflow_runs:pushes} = await read(github,'actions/workflows/build.yml/runs?event=push&branch='+branch+'&per_page=1','De laatste bouw van de reviewbranch kon niet worden opgehaald');
   const pushed = pushes[0]?.head_sha === pr.headRefOid;
   const run = pushed ? pushes[0] : latest;
   if (!Number.isSafeInteger(run?.id) || run.id < 1) return blocked('Geen bouw gevonden voor deze testversie.',number);
@@ -103,12 +138,12 @@ async function candidate(github,shared) {
   if (revision !== pr.headRefOid) return blocked('Op de testsite staat een andere versie dan de laatste PR-commit.',number,run.id);
   if (!pushed && run.head_sha !== pr.baseRefOid) return blocked('Master is gewijzigd. Werk de reviewbranch bij en test opnieuw.',number,run.id);
   if (pushed) {
-    const diff = await read(github,'compare/'+pr.baseRefOid+'...'+revision+'?per_page=1');
+    const diff = await read(github,'compare/'+pr.baseRefOid+'...'+revision+'?per_page=1','GitHub kon de reviewbranch niet vergelijken met master');
     if (diff.behind_by !== 0 || diff.status !== 'ahead') {
       return blocked('Werk de reviewbranch eerst bij met master en test opnieuw.',number,run.id);
     }
   }
-  const {jobs} = await read(github,'actions/runs/'+run.id+'/jobs');
+  const {jobs} = await read(github,'actions/runs/'+run.id+'/jobs','De stappen van de publicatie op GitHub Pages konden niet worden opgehaald');
   const deployed = jobs.find(job=>job.name === (pushed ? 'pages' : 'preview')+' / deploy');
   if (deployed?.conclusion !== 'success' || !deployed.steps.some(step=>
       step.name === 'Testversie '+revision && step.conclusion === 'success')) {
@@ -120,6 +155,16 @@ async function candidate(github,shared) {
 }
 
 export async function publication(github,shared,confirmation) {
+  try {
+    return await verifyPublication(github,shared,confirmation);
+  } catch (error) {
+    if (!(error instanceof CheckError)) throw error;
+    if (confirmation) return Response.json({message:error.message},{status:409});
+    return Response.json(blocked(error.message));
+  }
+}
+
+async function verifyPublication(github,shared,confirmation) {
   if (confirmation && (!Number.isSafeInteger(confirmation.number) || confirmation.number < 1 ||
       typeof confirmation.draft !== 'boolean' || typeof confirmation.sha !== 'string' || !sha.test(confirmation.sha)
       || typeof confirmation.base !== 'string' || !sha.test(confirmation.base))) {
