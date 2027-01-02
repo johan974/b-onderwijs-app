@@ -1,5 +1,6 @@
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="pen" viewBox="0 0 24 24"><path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></symbol>
+  <symbol id="envelop" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
   <symbol id="menu" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></symbol>
   <symbol id="lijst" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.3M3 12h.3M3 19h.3"/></symbol>
   <symbol id="pijl" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
@@ -292,10 +293,38 @@
     @if (review.editorSite) {
       <button (click)="drawer.close();deskOpen.set(true)" aria-haspopup="dialog"><span aria-hidden="true">★</span>Redactie</button>
     }
+    @if (studentSite) {
+      <button (click)="drawer.close();contactError.set('');contactPanel.showModal()" aria-haspopup="dialog">
+        <svg aria-hidden="true"><use href="#envelop"/></svg>Contact
+      </button>
+    }
     <button (click)="drawer.close();info.showModal()" aria-haspopup="dialog"><span aria-hidden="true">ⓘ</span>Info</button>
     <button (click)="toggleDark()"><svg><use [attr.href]="dark() ? '#zon':'#maan'"/></svg>{{dark() ? 'Dagstand' : 'Nachtstand'}}</button>
     @if (!pwa.installed()) { <button (click)="drawer.close();pwa.install(help)"><svg><use href="#installeer"/></svg>App installeren</button> }
   </section>
+</dialog>
+<dialog #contactPanel aria-labelledby="contact-title" (cancel)="contactBusy() && $event.preventDefault()">
+  @if (studentSite) {
+    <section>
+      <div class="rowhead">
+        <h2 id="contact-title">Contact</h2>
+        <button class="plain" aria-label="Contact sluiten" [disabled]="contactBusy()" (click)="contactPanel.close()"><svg><use href="#kruis"/></svg></button>
+      </div>
+      <p>Heb je een vraag of opmerking over Berea student? Schrijf en verstuur je bericht in je eigen e-mailapp. De ontvanger ziet je e-mailadres en kan je antwoorden.</p>
+      @if (personal.temporary()) {
+        <p role="status">Sta opslag in je browser toe om een e-mailconcept te openen.</p>
+      } @else if (personal.contactDrafts() >= personal.contactLimit) {
+        <p role="status">Je hebt de limiet van {{personal.contactLimit}} e-mailconcepten op dit apparaat bereikt.</p>
+      } @else {
+        <p>Nog <strong>{{personal.contactLimit - personal.contactDrafts()}} van de {{personal.contactLimit}}</strong> pogingen over op dit apparaat. Elke keer dat je op ‘Open e-mailapp’ tikt, telt mee.</p>
+        <div class="buttons">
+          <button [disabled]="contactBusy()" (click)="contactPanel.close()">Annuleren</button>
+          <button class="primary" [disabled]="contactBusy()" (click)="openMail(contactPanel)">Open e-mailapp</button>
+        </div>
+      }
+      @if (contactError()) { <p role="alert">{{contactError()}}</p> }
+    </section>
+  }
 </dialog>
 <dialog #backup aria-labelledby="backup-title" class="backup" (cancel)="backupAction() !== null && $event.preventDefault()"
   (click)="!backupAction() && $event.target===backup && backup.close()">
