@@ -13,6 +13,7 @@ export class Redactie {
   readonly editor = input.required<string>();
   readonly reviewer = input.required<boolean>();
   readonly closed = output<void>();
+  readonly signIn = output<void>();
   readonly github = github;
   readonly testSite = testSite;
   readonly confirming = signal<PublishTarget | null>(null);

@@ -11,7 +11,7 @@ a {color:var(--link);text-decoration:underline;text-underline-offset:3px}
 .controls .publish:disabled {background:var(--soft);color:var(--muted);opacity:1;cursor:not-allowed}
 .controls .danger {background:#a33229;color:white}
 .controls .close-issue {background:#54616c;color:white}
-.controls button:not(:disabled):hover {text-decoration:underline}
+.controls button:not(:disabled):hover {border-color:var(--navy)}
 .ticket {border-top:1px solid var(--line);padding:20px 0;font:16px/1.5 "Segoe UI",sans-serif}
 .ticket h3 {font-size:19px;line-height:1.35;margin:0 0 6px}
 .ticket a {text-decoration-thickness:1px}
@@ -20,7 +20,7 @@ a {color:var(--link);text-decoration:underline;text-underline-offset:3px}
 .byline {color:var(--muted);font-size:14px;margin-bottom:4px}
 .selected {color:var(--read-green);font-weight:600;font-size:14px;margin-bottom:4px}
 details p {white-space:pre-wrap;padding:10px;background:var(--soft);border-radius:8px}
-summary {cursor:pointer;padding:11px 0;min-height:44px;font-weight:600}
+summary {cursor:pointer;padding:10px 12px;min-height:44px;font-weight:600;background:var(--soft);border-radius:8px}
 summary:focus-visible {outline:3px solid var(--gold)}
 [role=alert] {border-left:4px solid var(--accent);padding-left:12px}
 .selection a {display:inline-block;padding:10px 6px}

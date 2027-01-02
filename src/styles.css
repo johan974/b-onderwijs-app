@@ -236,7 +236,10 @@ dialog p {line-height:1.6;margin:0 0 14px}
 }
 article {touch-action:manipulation}
 .review-bar {position:sticky;top:88px;z-index:2;font-size:15px}
-.review-bar button {min-height:40px;text-decoration:underline;text-underline-offset:4px}
+.buttons {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.buttons button,.review-bar button {min-height:44px;font-weight:600;border:1px solid var(--muted);border-radius:8px;padding:8px 13px}
+.buttons .primary {margin:0;border-color:transparent}
+.review-bar button {background:var(--paper)}
 .reviewing :is(p,li) {cursor:pointer;outline:1px dashed var(--gold);outline-offset:3px}
 .reviewing :is(p,li):is(:hover,:focus-visible) {background:var(--soft);outline:2px solid var(--gold)}
 @media(max-width:690px) {
