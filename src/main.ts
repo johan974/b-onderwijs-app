@@ -19,6 +19,9 @@ import { Redactie } from './redactie-component';
 })
 class App {
   readonly personal = inject(ReadingData);
+  readonly studentSite = location.hostname.endsWith('.github.io');
+  readonly contactBusy = signal(false);
+  readonly contactError = signal('');
   readonly backupAction = signal<'share' | 'import' | null>(null);
   readonly backupError = signal('');
   readonly reviewing = signal<'text' | 'html' | null>(null);
@@ -226,6 +229,22 @@ class App {
   toggleDark() {
     this.dark.update(n => !n);
     this.personal.set('thema',this.dark() ? 'nacht' : 'dag');
+  }
+
+  async openMail(dialog:HTMLDialogElement) {
+    if (this.contactBusy()) return;
+    this.contactBusy.set(true);
+    this.contactError.set('');
+    try {
+      if (await this.personal.reserveContactDraft()) {
+        dialog.close();
+        location.href = 'mailto:berea.student.squander395@simplelogin.com?subject=Berea%20student';
+      }
+    } catch {
+      this.contactError.set('Het e-mailconcept kon niet worden geopend. Controleer de opslaginstellingen van je browser.');
+    } finally {
+      this.contactBusy.set(false);
+    }
   }
 
   async exportData(action:'download' | 'share') {

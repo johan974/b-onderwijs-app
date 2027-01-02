@@ -9,7 +9,7 @@ test('Leesgegevens gaan mee naar een ander apparaat zonder voorstellen of sessie
     ['verder/studies',path],['positie:'+path,'987'],['gelezen:'+path,'ja'],
     ['onderwerpen','inhoud/oud.html'],['series/boek','inhoud/boek/oud.html']
   ]);
-  const all = new Map([...personal,['review:concept','privé'],['editor','42'],['session','privé']]);
+  const all = new Map([...personal,['review:concept','privé'],['editor','42'],['session','privé'],['contact:concepten','19']]);
   const file = readingBackup(all,new Date(2027,0,3,4,5,6));
   assert.ok(file instanceof File);
   assert.equal(file.name,'berea-student-20270103-040506.json');
