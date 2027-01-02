@@ -2,6 +2,7 @@ import { Injectable, signal } from '@angular/core';
 import { readingBackup, validReadingValue } from './leesbestand';
 
 const storeName = 'persoonlijk';
+const contactKey = 'contact:concepten';
 
 function legacyValues(prefix:string) {
   const values = new Map<string,string>();
@@ -48,6 +49,8 @@ export class ReadingData {
   private database?: IDBDatabase;
   private readonly values = new Map<string,string>();
   readonly temporary = signal(false);
+  readonly contactLimit = 20;
+  readonly contactDrafts = signal(0);
   readonly persistent = signal(false);
   readonly persistenceMessage = signal('');
   readonly canPersist = typeof navigator.storage?.persist === 'function';
@@ -86,7 +89,8 @@ export class ReadingData {
         const rows = store.getAll();
         rows.onsuccess = () => {
           for (const {key,value} of rows.result) {
-            if (validReadingValue(key,value)) this.values.set(key,value);
+            if (key === contactKey) this.contactDrafts.set(this.draftCount(value));
+            else if (validReadingValue(key,value)) this.values.set(key,value);
           }
           for (const [key,value] of old) {
             if (!this.values.has(key)) store.put({key,value});
@@ -114,6 +118,36 @@ export class ReadingData {
 
   get(key:string) {
     return this.values.get(key) ?? '';
+  }
+
+  private draftCount(value:unknown) {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : this.contactLimit;
+  }
+
+  async reserveContactDraft() {
+    const database = this.database;
+    if (!database || this.temporary()) throw Error('Opslag niet beschikbaar');
+
+    // Reserve in one transaction so two tabs cannot both use the last draft.
+    return new Promise<boolean>((resolve,reject) => {
+      const tx = database.transaction(storeName,'readwrite');
+      const store = tx.objectStore(storeName);
+      const request = store.get(contactKey);
+      let count = 0;
+      let reserved = false;
+      request.onsuccess = () => {
+        count = request.result ? this.draftCount(request.result.value) : 0;
+        if (count >= this.contactLimit) return;
+        count++;
+        store.put({key:contactKey,value:count});
+        reserved = true;
+      };
+      tx.onabort = () => reject(tx.error);
+      tx.oncomplete = () => {
+        this.contactDrafts.set(count);
+        resolve(reserved);
+      };
+    });
   }
 
   backup() {
