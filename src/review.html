@@ -29,7 +29,7 @@
         <p role="status">Je stelt voor om {{listItem() ? 'dit lijstitem' : 'deze alinea'}} te verwijderen.</p>
       }
       @if (editor()) {
-        <p>Je voorstel wordt openbaar op GitHub zodra je online bent. Je kunt het terugvinden bij Mijn voorstellen.</p>
+        <p>Je voorstel wordt een openbaar GitHub-issue zodra je online bent. Je vindt het terug bij Mijn voorstellen.</p>
       } @else if (editorSite) {
         <p>Je bewaart een lokaal concept. Meld je via Mijn voorstellen aan voor automatisch publiceren.</p>
       }
@@ -37,7 +37,7 @@
       <div class="buttons editor-actions">
         <button (click)="panel.close()">Annuleren</button>
         <button class="primary" [disabled]="value()===original() || sending()===item" (click)="save(item)">
-          {{deleting() ? 'Verwijdering voorstellen' : editor() ? 'Bewaar en publiceer' : 'Bewaar'}}
+          {{editor() ? 'Bewaar en publiceer' : deleting() ? 'Verwijdering voorstellen' : 'Bewaar'}}
         </button>
       </div>
     } @else {
@@ -48,11 +48,13 @@
       @if (editorSite) {
         @if (editor()) {
           <p>GitHub-account {{editor()}} · Nieuwe voorstellen worden automatisch openbaar.</p>
-          <button [disabled]="!online() || sending()" (click)="logout()">Afmelden</button>
-          <button [disabled]="!online() || sending()" (click)="sync()">Opnieuw controleren</button>
+          <div class="buttons">
+            <button [disabled]="!online() || sending()" (click)="logout()">Afmelden</button>
+            <button [disabled]="!online() || sending()" (click)="sync()">Opnieuw controleren</button>
+          </div>
         } @else if (online()) {
           <p>Na aanmelding verstuur je nieuwe voorstellen automatisch als openbaar GitHub-issue.</p>
-          <a class="primary" href="/api/login">Aanmelden met GitHub</a>
+          <button class="primary" (click)="login()">Aanmelden met GitHub</button>
         }
         <p role="status">{{sending() ? 'Voorstel versturen…' : status()}}</p>
       } @else {

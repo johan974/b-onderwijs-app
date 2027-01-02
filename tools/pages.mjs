@@ -1,7 +1,7 @@
-import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { publish } from './catalogus.mjs';
+import { copyWithLauncher } from './launcher.mjs';
 
 // Pages deploys the entire repository site at once. Only master supplies its root.
 export async function assemble(live, preview, output) {
@@ -12,17 +12,7 @@ export async function assemble(live, preview, output) {
   }
   await mkdir(output);
   await cp(live,output,{recursive:true});
-  const test = join(output,'test');
-  await cp(preview,test,{recursive:true,errorOnExist:true,force:false});
-
-  // Keep the name of the installed test app distinct on a phone's home screen.
-  const path = join(test,'app.webmanifest');
-  const manifest = JSON.parse(await readFile(path,'utf8'));
-  manifest.name += ' (test)';
-  manifest.short_name = 'Berea TEST';
-  await writeFile(path, JSON.stringify(manifest,null,2)+'\n');
-  // The service worker verifies each file, including the changed manifest.
-  await publish(test);
+  await copyWithLauncher(preview,join(output,'test'),'Berea TEST');
 }
 
 if (resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

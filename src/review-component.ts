@@ -169,6 +169,30 @@ export class Review {
     this.status.set('Afmelden niet bevestigd. Probeer het opnieuw zodra je online bent.');
   }
 
+  login(redactie = false) {
+    location.assign(redactie ? '/api/login?redactie' : '/api/login');
+  }
+
+  async checkSession() {
+    if (this.signingOut) return;
+    const version = this.sessionVersion;
+    const response = await api('session');
+    if (this.destroy.destroyed || version !== this.sessionVersion) return;
+    if (response.status === 401) {
+      this.setEditor('');
+      if (this.drafts().some(d=>d.requestId && !d.number)) {
+        this.status.set('Meld je opnieuw aan om de wachtende voorstellen te versturen.');
+      }
+      return;
+    }
+    if (!response.ok) throw Error();
+    const {id,reviewer} = await response.json();
+    if (this.destroy.destroyed || version !== this.sessionVersion) return;
+    if (typeof id !== 'string' || !/^[1-9]\d+$/.test(id)) throw Error();
+    this.setEditor(id,reviewer === true);
+    return id;
+  }
+
   async sync() {
     this.requested = true;
     if (this.syncing || this.signingOut) return;
@@ -176,21 +200,8 @@ export class Review {
     try {
       while (this.requested && this.online() && !this.destroy.destroyed) {
         this.requested = false;
-        const version = this.sessionVersion;
-        const response = await api('session');
-        if (this.destroy.destroyed || version !== this.sessionVersion) return;
-        if (response.status === 401) {
-          this.setEditor('');
-          if (this.drafts().some(d=>d.requestId && !d.number)) {
-            this.status.set('Meld je opnieuw aan om de wachtende voorstellen te versturen.');
-          }
-          return;
-        }
-        if (!response.ok) throw Error();
-        const {id,reviewer} = await response.json();
-        if (this.destroy.destroyed || version !== this.sessionVersion) return;
-        if (typeof id !== 'string' || !/^[1-9]\d+$/.test(id)) throw Error();
-        this.setEditor(id,reviewer === true);
+        const id = await this.checkSession();
+        if (!id) return;
         for (const draft of this.drafts()) {
           if (this.destroy.destroyed || !this.online() || this.editor() !== id) return;
           if (!pendingFor(draft,id) || !this.drafts().includes(draft)) continue;
