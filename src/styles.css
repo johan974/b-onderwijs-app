@@ -212,6 +212,8 @@ dialog p {line-height:1.6;margin:0 0 14px}
   article aside,article blockquote {padding:12px}
   .row {font-size:20px;gap:13px}
   .step {font-size:15px}
+  .step:has(> a:nth-child(3)) {flex-wrap:wrap}
+  .step a:nth-child(3) {flex-basis:100%;max-width:100%}
   footer {font-size:12px;flex-wrap:wrap}
   dialog section {padding:0 21px 20px}
   .rowhead h2 {font-size:25px}

@@ -151,7 +151,14 @@
             @if (list()?.[index()-1]; as previous) { <a [href]="'#'+link(previous)">← Vorige</a> }
             @if (list()?.[index()+1]; as next) {
               <a class="next" [href]="'#'+link(next)" (click)="personal.markRead(key(current))">Volgende →<b>{{next.title}}</b></a>
-            } @else { <a class="next" [href]="'#'+group()">Terug naar de lijst</a> }
+            } @else {
+              <a [href]="'#'+group()" (click)="personal.markRead(key(current))">Terug naar de lijst</a>
+              @if (nextSubject(); as following) {
+                <a class="next" [href]="'#'+link(following.parts[0])" (click)="personal.markRead(key(current))">
+                  {{nextLabels[section()] ?? 'Volgende'}} →<b>{{following.title}}</b>
+                </a>
+              }
+            }
           </nav>
         }
       </section>
