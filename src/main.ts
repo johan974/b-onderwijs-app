@@ -60,9 +60,24 @@ class App {
     ?? this.catalog()?.themes.find(t => t.id === 'onderwerpen'));
   readonly subject = computed(() => this.theme()?.subjects.find(s => s.id === this.route().split('/')[1]));
   readonly list = computed(() => this.subject()?.parts);
+  readonly bookTheme = computed(() => this.section() === 'boeken' || this.section() === 'bijbelboeken');
   readonly group = computed(() => this.study() && this.singleBook(this.subject())
     ? this.section() : this.section()+'/'+this.subject()?.id);
   readonly study = computed(() => this.list()?.find(s => studyRoute(s) === this.route()));
+  readonly nextLabels: Record<string,string> = {
+    onderwerpen:'Volgend onderwerp',
+    studies:'Volgend deel',
+    boeken:'Volgend boek',
+    artikelen:'Volgend artikel',
+    bijbelboeken:'Volgend Bijbelboek',
+    themas:'Volgend thema'
+  };
+  readonly nextSubject = computed(() => {
+    const subjects = this.theme()?.subjects;
+    const current = this.subject();
+    if (!subjects || !current) return;
+    return subjects[subjects.indexOf(current)+1];
+  });
   readonly expanded = signal('');
   readonly key = readingKey;
   readonly link = studyRoute;
@@ -144,8 +159,7 @@ class App {
   }
 
   singleBook(subject?: Subject) {
-    return (this.section() === 'boeken' || this.section() === 'bijbelboeken')
-      && subject?.parts.length === 1 && subject.parts[0].title === subject.title;
+    return this.bookTheme() && subject?.parts.length === 1 && subject.parts[0].title === subject.title;
   }
 
   toggleSubject(id:string) {
