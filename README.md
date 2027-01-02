@@ -187,3 +187,5 @@ Voor verhuizing upload je dezelfde app eerst naar de nieuwe map. Stel in de oude
 ## Controles
 
 `npm run inhoud` controleert de bron en genereert de lokale catalogus. `npm test` test verwijzingen, de vertaalkeuze, de HTML-controles en het gedrag van de offlineversie bij netwerkuitval en een onvolledige update. De publicatiestap weigert onder meer scripts, externe afbeeldingen, ongewenste HTML-attributen, ongeldige bestandsnamen en ontbrekende versteksten. Deel nooit beheersleutels of wachtwoorden via de repository.
+
+
