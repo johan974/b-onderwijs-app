@@ -181,8 +181,8 @@ If there is no difference, the HSV job finishes with a summary. Otherwise it com
 ### E. Publish the editor site — [build.yml, cloudflare job](../.github/workflows/build.yml)
 
 1. After production Pages succeeds, the job enters the `cloudflare-production` environment. It checks out the Worker code and downloads the `dist` artifact from this run. It reuses the built reader files.
-2. It checks that `CLOUDFLARE_ACCOUNT_ID` is configured, that the current tip of `master` still equals the run's commit, that `dist/browser/sw.js` exists and that the built catalogue records that commit. An outdated run stops here.
-3. Wrangler uses `CLOUDFLARE_API_TOKEN` to deploy the Worker and `dist/browser/` together with `deploy --keep-vars`. [wrangler.jsonc](../wrangler.jsonc) defines the asset directory, API routes and persistent storage binding. Runtime settings stay in Cloudflare.
+2. It checks that `CLOUDFLARE_ACCOUNT_ID` is configured, that the current tip of `master` still equals the run's commit, that `dist/redactie/sw.js` exists and that the built catalogue records that commit. An outdated run stops here.
+3. Wrangler uses `CLOUDFLARE_API_TOKEN` to deploy the Worker and `dist/redactie/` together with `deploy --keep-vars`. The production build copies **Berea student** from `dist/browser/` to `dist/redactie/`, sets the launcher name to **Berea redactie** and regenerates the offline hashes. [wrangler.jsonc](../wrangler.jsonc) defines the asset directory, API routes and persistent storage binding. Runtime settings stay in Cloudflare.
 
 Pages and Cloudflare finish separately. If the Cloudflare job fails, the public reader can already be on the new version while the editor still shows the previous one.
 

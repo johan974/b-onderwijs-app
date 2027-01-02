@@ -8,7 +8,9 @@
     @if (!editor()) {
       <p>Meld je aan met een toegelaten GitHub-account om voorstellen te beoordelen.</p>
       @if (online()) {
-        <a class="primary" href="/api/login?redactie">Aanmelden met GitHub</a>
+        <div class="controls">
+          <button class="primary" (click)="signIn.emit()">Aanmelden met GitHub</button>
+        </div>
       }
     } @else if (!reviewer()) {
       <p>Redactie is alleen beschikbaar voor aangemelde beoordelaars. Controleer je toegang via Mijn voorstellen.</p>

@@ -7,7 +7,7 @@
     "review": "node tools/review.mjs",
     "start": "npm run inhoud && ng serve",
     "bijwerken": "node tools/bijwerken.mjs",
-    "build": "npm run inhoud && ng build && node tools/catalogus.mjs dist/browser",
+    "build": "npm run inhoud && ng build && node tools/catalogus.mjs dist/browser && node tools/launcher.mjs",
     "build:preview": "npm run inhoud && ng build --output-path dist2 && node tools/catalogus.mjs dist2/browser",
     "inhoud": "node tools/catalogus.mjs public",
     "hsv": "node tools/hsv.mjs",
