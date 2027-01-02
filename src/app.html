@@ -39,9 +39,9 @@
     <div class="actions">
       @if (study(); as current) {
         <button class="plain mark" aria-label="Wijziging voorstellen" title="Wijziging voorstellen"
-          [attr.aria-pressed]="reviewing()==='text'" (click)="toggleReview('text')"><svg><use href="#pen"/></svg></button>
+          [attr.aria-pressed]="reviewing()==='text'" (click)="startReview('text',review,connect)"><svg><use href="#pen"/></svg></button>
         <button class="plain mark html-pen" aria-label="HTML-wijziging voorstellen" title="HTML-wijziging voorstellen"
-          [attr.aria-pressed]="reviewing()==='html'" (click)="toggleReview('html')">
+          [attr.aria-pressed]="reviewing()==='html'" (click)="startReview('html',review,connect)">
           <svg aria-hidden="true"><use href="#pen"/></svg>
         </button>
         <button class="plain mark" aria-label="Gelezen" [attr.aria-pressed]="personal.read().has(key(current))"
@@ -61,7 +61,9 @@
     </div>
   </div>
 </header>
-@if (reviewing()) {
+@if (checkingLogin()) {
+  <div class="notice" role="status">GitHub-aanmelding controleren…</div>
+} @else if (reviewing()) {
   <div class="notice review-bar">
     <span>{{reviewing()==='html' ? 'HTML · Kies een alinea of lijstitem.' : 'Kies een alinea of lijstitem.'}}</span>
     <button (click)="review.openList()">Mijn voorstellen ({{review.drafts().length}})</button>
@@ -69,8 +71,22 @@
   </div>
 }
 <app-review #review [online]="online()" />
+<dialog #connect aria-labelledby="connect-title" (cancel)="toggleReview(null)">
+  <section>
+    <div class="rowhead">
+      <h2 id="connect-title">Wijziging voorstellen</h2>
+      <button class="plain" aria-label="Annuleren" (click)="connect.close();toggleReview(null)"><svg><use href="#kruis"/></svg></button>
+    </div>
+    <p>Na aanmelding kun je kiezen voor <strong>Bewaar en publiceer</strong>. Je voorstel verschijnt dan als openbaar issue op GitHub.</p>
+    <p>Met <strong>Lokaal bewerken</strong> bewaar je een concept op dit apparaat.</p>
+    <div class="buttons">
+      <button class="primary" [disabled]="!online()" (click)="review.login()">Aanmelden met GitHub</button>
+      <button (click)="connect.close()">Lokaal bewerken</button>
+    </div>
+  </section>
+</dialog>
 @if (review.editorSite && deskOpen()) {
-  <app-redactie [online]="online()" [editor]="review.editor()" [reviewer]="review.reviewer()" (closed)="deskOpen.set(false)" />
+  <app-redactie [online]="online()" [editor]="review.editor()" [reviewer]="review.reviewer()" (signIn)="review.login(true)" (closed)="deskOpen.set(false)" />
 }
 @if (pwa.update(); as worker) {
   <div class="notice" role="status">Er staat een update klaar. <button (click)="update(worker)">Nu bijwerken <svg><use href="#installeer"/></svg></button></div>

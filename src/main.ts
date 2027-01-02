@@ -22,6 +22,7 @@ class App {
   readonly backupAction = signal<'share' | 'import' | null>(null);
   readonly backupError = signal('');
   readonly reviewing = signal<'text' | 'html' | null>(null);
+  readonly checkingLogin = signal(false);
   readonly deskOpen = signal(Review.editorSite && new URLSearchParams(location.search).has('redactie'));
   readonly content = inject(Content);
   readonly pwa = inject(Installation);
@@ -273,6 +274,26 @@ class App {
     this.scrollKey = '';
     history.replaceState(history.state,'',location.pathname);
     location.reload();
+  }
+
+  async startReview(mode: 'text' | 'html', review: Review, connect: HTMLDialogElement) {
+    if (this.checkingLogin()) return;
+    if (this.reviewing() || !review.editorSite || !this.online()) {
+      this.toggleReview(mode);
+      return;
+    }
+    const study = this.study();
+    this.checkingLogin.set(true);
+    try {
+      await review.checkSession();
+    } catch {
+      // Keep the offline account hint. Sending always checks the session again.
+    } finally {
+      this.checkingLogin.set(false);
+    }
+    if (this.study() !== study || document.querySelector('dialog[open]')) return;
+    this.toggleReview(mode);
+    if (this.online() && !review.editor()) connect.showModal();
   }
 
   toggleReview(mode: 'text' | 'html' | null) {
